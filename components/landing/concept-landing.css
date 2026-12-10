@@ -231,11 +231,11 @@
 .pc-mobile-opening h1,
 .pc-product h2,
 .pc-flow-frame h2 {
-  font: 400 clamp(56px, min(5.7vw, 9.25vh), 92px)/0.94 var(--serif);
-  letter-spacing: -0.069em;
+  font: 400 clamp(52px, min(5.35vw, 8.7vh), 82px)/1.02 var(--serif);
+  letter-spacing: -0.054em;
   margin: 0;
   color: var(--ink);
-  text-wrap: initial;
+  text-wrap: balance;
 }
 .pc-story-copy em,
 .pc-product em,
@@ -246,7 +246,7 @@
   font-style: normal;
 }
 .pc-story-copy h2 {
-  font-size: clamp(48px, min(5vw, 8.7vh), 80px);
+  font-size: clamp(43px, min(4.6vw, 8vh), 72px);
 }
 .pc-page .pc-lede {
   max-width: 39ch;
@@ -254,6 +254,12 @@
   font-size: clamp(15px, 1.23vw, 19px);
   color: #454252;
   line-height: 1.5;
+}
+.pc-page .pc-demo-note {
+  margin: 11px 0 0;
+  color: #5b5565;
+  font-size: 13px;
+  line-height: 1.45;
 }
 .pc-desktop-art {
   width: calc(100% + min(4vw, 72px));
@@ -309,6 +315,25 @@
 .pc-file-label b span {
   font-size: 16px;
   color: #686172;
+}
+.pc-file-label .pc-shuffle {
+  grid-column: 1/-1;
+  justify-self: start;
+  padding: 2px 0;
+  min-height: 26px;
+  border: 0;
+  background: transparent;
+  color: #514261;
+  font: 550 13px/1.4 'Segoe UI', sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: underline;
+  text-decoration-color: #a59aad;
+  text-underline-offset: 3px;
+}
+.pc-file-label .pc-shuffle:hover {
+  color: #31223e;
+  text-decoration-color: currentColor;
 }
 .pc-folder {
   width: 17px;
@@ -514,7 +539,7 @@
 .pc-static .pc-flow-frame .pc-lede {
   max-width: 52ch;
 }
-@media (max-width: 840px), (max-height: 650px) {
+@media (max-width: 960px), (max-height: 720px) {
   .pc-page {
     --mast: 58px;
   }
@@ -633,6 +658,11 @@
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pc-file-label .pc-shuffle {
+    min-height: 36px;
+    padding-inline: 3px;
   }
   .pc-file-label b {
     margin-left: auto;

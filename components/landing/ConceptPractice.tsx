@@ -1,59 +1,45 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import type { LandingConcept } from './landingCases';
 import './practice.css';
 
-const cases = [
-  {
-    title: 'A faint at breakfast',
-    vignette:
-      'A 76-year-old briefly loses consciousness at breakfast. The ECG shows regular P waves at 82/min and regular, wide QRS complexes at 32/min. The two rhythms are independent.',
-    question: 'Which rhythm best explains the syncope?',
-    options: ['Sinus bradycardia', 'Complete AV block', 'First-degree AV block'],
-    answer: 1,
-    rationale:
-      'No atrial impulse conducts to the ventricles. The P waves keep sinus time while a slower escape rhythm produces the QRS complexes.',
-  },
-  {
-    title: 'A week of fatigue',
-    vignette:
-      'A 68-year-old reports a week of fatigue. The ECG shows regular, narrow QRS complexes at 44/min. P waves at 78/min move through the tracing independently.',
-    question: 'Which rhythm keeps the ventricles beating?',
-    options: ['Conducted sinus rhythm', 'Ventricular tachycardia', 'Junctional escape rhythm'],
-    answer: 2,
-    rationale:
-      'The atria and ventricles still beat independently. The narrow QRS complexes and slower rate point to a junctional escape rhythm taking over below the block.',
-  },
-] as const;
+type PracticeProps = {
+  concept: LandingConcept;
+  onClose: () => void;
+  onShuffle: () => void;
+};
 
-function PracticeSession({ onClose, titleId }: { onClose: () => void; titleId: string }) {
+function PracticeSession({
+  concept,
+  onClose,
+  onShuffle,
+  titleId,
+}: PracticeProps & { titleId: string }) {
   const [caseIndex, setCaseIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
-  const [checked, setChecked] = useState(false);
+  const [answers, setAnswers] = useState<number[]>([]);
   const title = useRef<HTMLHeadingElement>(null);
-  const firstRender = useRef(true);
   const radioName = useId();
-  const current = cases[caseIndex];
+  const current = concept.cases[caseIndex];
+  const checked = answers.length > caseIndex;
 
   useEffect(() => {
-    if (!firstRender.current) title.current?.focus();
-    firstRender.current = false;
+    title.current?.focus();
   }, [caseIndex]);
-
-  function goTo(index: number) {
-    setChoice(null);
-    setChecked(false);
-    setCaseIndex(index);
-  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (checked) goTo(caseIndex + 1);
-    else if (choice !== null) setChecked(true);
+    if (checked) {
+      setChoice(null);
+      setCaseIndex(caseIndex + 1);
+    } else if (choice !== null) {
+      setAnswers([...answers, choice]);
+    }
   }
 
   return (
     <div className="pc-practice-body">
       <div className="pc-practice-top">
-        <span className="pc-practice-kicker">PANaCEa / Practice demo</span>
+        <span className="pc-practice-kicker">{concept.system} practice</span>
         <button
           className="pc-practice-close"
           type="button"
@@ -70,11 +56,18 @@ function PracticeSession({ onClose, titleId }: { onClose: () => void; titleId: s
           </svg>
         </button>
       </div>
-      <p className="pc-practice-step">
-        {current ? `Case ${caseIndex + 1} of ${cases.length}` : 'Two cases complete'}
-      </p>
+      <div className="pc-practice-progress">
+        <p className="pc-practice-step">
+          {current ? `Case ${caseIndex + 1} of ${concept.cases.length}` : 'Practice summary'}
+        </p>
+        {current && caseIndex === 0 && !checked && (
+          <button className="pc-practice-shuffle" type="button" onClick={onShuffle}>
+            Switch topic
+          </button>
+        )}
+      </div>
       <h2 ref={title} id={titleId} tabIndex={-1}>
-        {current?.title ?? 'One concept, two presentations.'}
+        {current?.title ?? concept.name}
       </h2>
       {current ? (
         <form onSubmit={submit}>
@@ -82,7 +75,12 @@ function PracticeSession({ onClose, titleId }: { onClose: () => void; titleId: s
           <fieldset disabled={checked}>
             <legend>{current.question}</legend>
             {current.options.map((option, index) => (
-              <label key={option} className="pc-practice-option" data-selected={choice === index}>
+              <label
+                key={option}
+                className="pc-practice-option"
+                data-selected={choice === index}
+                data-correct={checked && index === current.answer}
+              >
                 <input
                   type="radio"
                   name={radioName}
@@ -99,7 +97,7 @@ function PracticeSession({ onClose, titleId }: { onClose: () => void; titleId: s
             {checked && (
               <>
                 <strong>
-                  {choice === current.answer ? 'Correct.' : 'Correct answer:'}{' '}
+                  {choice === current.answer ? 'Correct.' : 'The best answer is'}{' '}
                   {current.options[current.answer]}.
                 </strong>
                 <p>{current.rationale}</p>
@@ -117,20 +115,25 @@ function PracticeSession({ onClose, titleId }: { onClose: () => void; titleId: s
         </form>
       ) : (
         <>
+          <p className="pc-practice-stem">{concept.connection}</p>
           <div className="pc-practice-takeaway">
-            <span className="pc-practice-kicker">The shared concept</span>
-            <h3>AV dissociation</h3>
+            <h3>How this informs a review</h3>
             <p>
-              The first case asked you to name the block. The second asked where the escape rhythm
-              started. In both, the P waves marched past the QRS complexes on their own clock.
+              {answers.every((answer, i) => answer === concept.cases[i]?.answer)
+                ? 'You applied the concept correctly in both cases. In a study session, successful recall can extend the time until a later review.'
+                : 'One missed question gives you a specific reason to revisit this concept. In a study session, missed reviews can bring the next practice opportunity closer.'}
             </p>
+            <p className="pc-demo-note">This public demo leaves your study schedule untouched.</p>
           </div>
+          <p className="pc-practice-source">
+            Clinical reference <a href={concept.source.url}>{concept.source.title}</a>
+          </p>
           <div className="pc-practice-actions">
             <button type="button" className="pc-practice-primary" onClick={onClose}>
               Finish practice
             </button>
-            <button type="button" className="pc-practice-secondary" onClick={() => goTo(0)}>
-              Try both again
+            <button type="button" className="pc-practice-secondary" onClick={onShuffle}>
+              Try another topic
             </button>
           </div>
         </>
@@ -139,7 +142,12 @@ function PracticeSession({ onClose, titleId }: { onClose: () => void; titleId: s
   );
 }
 
-export function ConceptPractice({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function ConceptPractice({
+  open,
+  onClose,
+  onShuffle,
+  concept,
+}: PracticeProps & { open: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -165,7 +173,15 @@ export function ConceptPractice({ open, onClose }: { open: boolean; onClose: () 
         onClose();
       }}
     >
-      {open && <PracticeSession titleId={titleId} onClose={onClose} />}
+      {open && (
+        <PracticeSession
+          key={concept.id}
+          titleId={titleId}
+          concept={concept}
+          onShuffle={onShuffle}
+          onClose={onClose}
+        />
+      )}
     </dialog>
   );
 }

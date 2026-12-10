@@ -54,16 +54,13 @@ function AuthDialog({
         className="theme-diagnostic-atlas max-h-[90dvh] w-[calc(100vw-2rem)] max-w-xl overflow-y-auto overscroll-contain border-atlas-border bg-[color-mix(in_srgb,var(--atlas-bg-elevated)_94%,transparent)] p-0 text-atlas-white shadow-atlas-glass sm:rounded-2xl"
       >
         <DialogHeader className="border-b border-atlas-border px-6 py-5 pr-14 text-left">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-atlas-cyan">
-            StudyPanacea access
-          </p>
           <DialogTitle className="mt-2 font-poppins text-2xl font-semibold leading-tight text-atlas-white">
-            {authMode === 'sign-up' ? 'Start your adaptive plan.' : 'Return to your study surface.'}
+            {authMode === 'sign-up' ? 'Create your PANaCEa account' : 'Sign in to PANaCEa'}
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-6 text-atlas-muted">
             {authMode === 'sign-up'
-              ? 'Create an account to begin targeted questions, clinical image training, and readiness tracking.'
-              : 'Sign in to resume your review queue, weak-area plan, and exam timeline.'}
+              ? 'Save your practice history and get a review queue based on the cases you answer.'
+              : 'Continue your practice session or see which concepts are due for review.'}
           </DialogDescription>
         </DialogHeader>
 

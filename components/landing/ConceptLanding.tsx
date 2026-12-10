@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConceptStage } from './ConceptStage';
 import { ConceptPractice } from './ConceptPractice';
+import { LandingEvidence } from './LandingEvidence';
+import type { LandingConcept } from './landingCases';
+import { useLandingConcept } from './useLandingConcept';
 import './concept-landing.css';
 
-const shortLayout = '(max-width: 840px), (max-height: 650px)';
+const shortLayout = '(max-width: 960px), (max-height: 720px)';
 const reduceMotion = '(prefers-reduced-motion: reduce)';
-const chapters = ['The first case', 'A different case', 'Review timing', 'Your queue'];
+const chapters = ['First case', 'Second case', 'Review timing', 'Study queue'];
 const chapterIds = ['first-case', 'next-case', 'review-timing', 'review-queue'];
 
 function useMedia(query: string) {
@@ -47,98 +50,96 @@ function Opening({ onTry, follow }: { onTry: () => void; follow: () => void }) {
   return (
     <>
       <p className="pc-kicker">
-        <i /> Adaptive PANCE practice
+        <i /> Practice for PA students
       </p>
       <h1>
-        The question <br />
-        changes.
-        <br />
-        <em>The concept stays.</em>
+        PANCE prep by <em>clinical concept</em>
       </h1>
-      <p className="pc-lede">Build clinical reasoning that carries from one patient to the next.</p>
+      <p className="pc-lede">
+        Work through patient cases that test the same finding in different ways. PANaCEa tracks your
+        recall of the concept and uses spaced repetition to plan your next review.
+      </p>
       <div className="pc-actions">
         <button type="button" className="pc-primary" onClick={onTry}>
           Try a practice case <Arrow />
         </button>
         <button type="button" className="pc-link" onClick={follow}>
-          Follow the concept <Arrow down />
+          See how review works <Arrow down />
         </button>
       </div>
+      <p className="pc-demo-note">Two linked questions. No account needed.</p>
     </>
   );
 }
 
-function Narrative({ index }: { index: number }) {
-  if (index === 0) return null;
-  const copy = [
-    null,
-    [
-      'Clinical reasoning',
-      'A different patient.',
-      'The same finding.',
-      'The first case asks for a diagnosis. The second asks what keeps the ventricles beating. In both, the P waves and QRS complexes march to independent rhythms.',
-    ],
-    [
-      'Adaptive review',
-      'A correct answer',
-      'has a history.',
-      'In this example, a learner answers correctly. Their response time and answer changes help PANaCEa estimate how secure that recall may be.',
-    ],
-    [
-      'Your study prescription',
-      'Tomorrow starts',
-      'with this concept.',
-      'AV dissociation returns in your review queue with a fresh case. You get another chance to recognize the finding in a different patient.',
-    ],
-  ][index]!;
+function Narrative({ index, concept }: { index: number; concept: LandingConcept }) {
+  const chapters = [
+    { label: 'Comparing cases', title: 'What the two cases share', text: concept.connection },
+    {
+      label: 'Review timing',
+      title: 'How the next review is chosen',
+      text: 'A correct answer is one part of your practice history. PANaCEa also considers how you reached it, then uses spaced repetition to set a review interval for the concept.',
+    },
+    {
+      label: 'Study queue',
+      title: 'What you practice next',
+      text: 'When you start a study session, the queue shows which concepts are due. In this example, the finding from the two cases returns tomorrow in a new patient vignette.',
+    },
+  ];
+  const chapter = chapters[index - 1];
+  if (!chapter) return null;
   return (
     <>
       <p className="pc-kicker">
         <i />
-        {copy[0]}
+        {chapter.label}
       </p>
-      <h2>
-        {copy[1]}
-        <br />
-        <em>{copy[2]}</em>
-      </h2>
-      <p className="pc-lede">{copy[3]}</p>
+      <h2>{chapter.title}</h2>
+      <p className="pc-lede">{chapter.text}</p>
     </>
   );
 }
 
-function Evidence({ index }: { index: number }) {
-  if (index < 2) {
-    const second = index === 1;
+function Evidence({
+  index,
+  concept,
+  onShuffle,
+}: {
+  index: number;
+  concept: LandingConcept;
+  onShuffle: () => void;
+}) {
+  const example = concept.cases[index];
+  if (example) {
     return (
       <div className="pc-file">
         <div className="pc-file-label">
           <span className="pc-folder" aria-hidden="true" />
           <span>Practice vignette</span>
           <b>
-            {second ? '02' : '01'} <span>/ 02</span>
+            0{index + 1} <span>/ 02</span>
           </b>
+          {index === 0 && (
+            <button type="button" onClick={onShuffle} className="pc-shuffle">
+              Shuffle case
+            </button>
+          )}
         </div>
         <div className="pc-file-body">
           <p>
-            <strong>{second ? 'Fatigue at follow-up.' : 'Syncope at breakfast.'}</strong>{' '}
-            {second
-              ? 'A 68-year-old has narrow QRS complexes at 44/min. P waves at 78/min drift through them.'
-              : 'A 76-year-old faints. P waves at 82/min and wide QRS complexes at 32/min follow independent rhythms.'}
+            <strong>{example.title}.</strong> {example.brief}
           </p>
-          <p className="pc-question">
-            {second ? 'What keeps the ventricles beating?' : 'Which rhythm explains the syncope?'}
-          </p>
+          <p className="pc-question">{example.question}</p>
         </div>
       </div>
     );
   }
-  if (index === 2)
+  if (index === 2) {
     return (
       <div className="pc-file pc-signals">
         <div className="pc-file-label">
           <span>Review signals</span>
-          <b>Illustrative example</b>
+          <b>Example learner</b>
         </div>
         <div className="pc-file-body">
           <dl>
@@ -147,7 +148,7 @@ function Evidence({ index }: { index: number }) {
               <dd>Correct</dd>
             </div>
             <div>
-              <dt>Changes</dt>
+              <dt>Answer changes</dt>
               <dd>2</dd>
             </div>
             <div>
@@ -156,27 +157,27 @@ function Evidence({ index }: { index: number }) {
             </div>
           </dl>
           <p>
-            This learner took longer than usual and changed answers twice, suggesting recall may be
-            uncertain. A fresh case tomorrow is one possible next review.
+            This learner took longer than usual and changed their answer twice. A fresh case
+            tomorrow is one possible next review.
           </p>
         </div>
       </div>
     );
+  }
   return (
     <div className="pc-file">
       <div className="pc-file-label">
         <span className="pc-folder" aria-hidden="true" />
         <span>Next review</span>
-        <b>Illustrative queue</b>
+        <b>Example queue</b>
       </div>
       <div className="pc-file-body">
         <p>
-          <strong>Cardiology · AV dissociation</strong>
+          <strong>
+            {concept.system} / {concept.name}
+          </strong>
         </p>
-        <p className="pc-question">
-          Tomorrow, look for the relationship between atrial and ventricular activity in a new ECG
-          case.
-        </p>
+        <p className="pc-question">Review focus &middot; {concept.caption}</p>
       </div>
     </div>
   );
@@ -189,6 +190,7 @@ export function ConceptLanding({
   onSignIn: () => void;
   onSignUp: () => void;
 }) {
+  const { concept, shuffle } = useLandingConcept();
   const narrow = useMedia(shortLayout);
   const prefersStatic = useMedia(reduceMotion);
   const shallowViewport = useMedia('(max-height: 530px) and (min-width: 600px)');
@@ -285,7 +287,7 @@ export function ConceptLanding({
       window.removeEventListener('scroll', queue);
       window.cancelAnimationFrame(raf);
     };
-  }, [flowing, reduced]);
+  }, [flowing, reduced, concept.id]);
 
   function go(index: number) {
     const destination = stopPositions.current[index];
@@ -295,7 +297,7 @@ export function ConceptLanding({
   return (
     <div className="pc-page" id="pc-top">
       <a href="#pc-story" className="pc-skip">
-        Skip to the concept story
+        Skip to the walkthrough
       </a>
       <header className="pc-header" ref={mast}>
         <div className="pc-header-inner">
@@ -310,12 +312,10 @@ export function ConceptLanding({
                 go(0);
               }}
             >
-              How it works
+              Walkthrough
             </a>
-            <button type="button" onClick={openPractice}>
-              Practice demo
-            </button>
-            <a href="#pc-product">The product</a>
+            <a href="#pc-product">Study tools</a>
+            <a href="#pc-science">Learning science</a>
           </nav>
           <div className="pc-header-actions">
             <button type="button" className="pc-login" onClick={onSignIn}>
@@ -337,20 +337,13 @@ export function ConceptLanding({
                     go(0);
                   }}
                 >
-                  How it works
+                  Walkthrough
                 </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMenu();
-                    menu.current?.querySelector('summary')?.focus();
-                    openPractice();
-                  }}
-                >
-                  Practice demo
-                </button>
                 <a href="#pc-product" onClick={closeMenu}>
-                  The product
+                  Study tools
+                </a>
+                <a href="#pc-science" onClick={closeMenu}>
+                  Learning science
                 </a>
                 <button
                   type="button"
@@ -368,6 +361,9 @@ export function ConceptLanding({
         </div>
       </header>
       <main>
+        <p className="pc-sr" role="status" aria-atomic="true">
+          Example concept: {concept.name}.
+        </p>
         {flowing && (
           <div className="pc-mobile-opening">
             <Opening onTry={openPractice} follow={() => go(0)} />
@@ -378,13 +374,13 @@ export function ConceptLanding({
           ref={track}
           id="pc-story"
           tabIndex={-1}
-          aria-label="The story of one clinical concept"
+          aria-label="Practice and review walkthrough"
         >
           {flowing ? (
             <>
               {!reduced && (
                 <div className="pc-mobile-art" ref={visual}>
-                  <ConceptStage progress={progress} stage={stage} />
+                  <ConceptStage concept={concept} progress={progress} stage={stage} />
                   <div className="pc-mobile-position">
                     <span>{chapters[stage]}</span>
                     <span>0{stage + 1} / 04</span>
@@ -402,14 +398,14 @@ export function ConceptLanding({
                     {index === 0 ? (
                       <h2 className="pc-sr">The first case</h2>
                     ) : (
-                      <Narrative index={index} />
+                      <Narrative concept={concept} index={index} />
                     )}
                     {reduced && (
                       <div className="pc-static-art">
-                        <ConceptStage progress={index} stage={index} />
+                        <ConceptStage concept={concept} progress={index} stage={index} />
                       </div>
                     )}
-                    <Evidence index={index} />
+                    <Evidence concept={concept} onShuffle={shuffle} index={index} />
                     {index === 3 && (
                       <button type="button" className="pc-primary" onClick={openPractice}>
                         Try both cases <Arrow />
@@ -427,7 +423,8 @@ export function ConceptLanding({
                     <Opening onTry={openPractice} follow={() => go(1)} />
                   ) : (
                     <>
-                      <Narrative index={stage} />
+                      <h1 className="pc-sr">PANCE prep by clinical concept</h1>
+                      <Narrative concept={concept} index={stage} />
                       <div className="pc-actions">
                         <button type="button" className="pc-primary" onClick={openPractice}>
                           Try a practice case <Arrow />
@@ -438,7 +435,7 @@ export function ConceptLanding({
                           </button>
                         ) : (
                           <a className="pc-link" href="#pc-product">
-                            Explore PANaCEa <Arrow down />
+                            See the study tools <Arrow down />
                           </a>
                         )}
                       </div>
@@ -446,7 +443,7 @@ export function ConceptLanding({
                   )}
                 </div>
                 <div className="pc-desktop-art" ref={visual}>
-                  <ConceptStage progress={progress} stage={stage} />
+                  <ConceptStage concept={concept} progress={progress} stage={stage} />
                 </div>
               </div>
               <div className="pc-evidence-wrap">
@@ -457,6 +454,7 @@ export function ConceptLanding({
                       <div
                         key={i}
                         className="pc-evidence-layer"
+                        inert={i !== stage}
                         aria-hidden={i !== stage}
                         style={{
                           visibility: Math.abs(offset) >= 1 ? 'hidden' : 'visible',
@@ -464,7 +462,7 @@ export function ConceptLanding({
                           transform: `translate3d(${offset * 3}%,0,0)`,
                         }}
                       >
-                        <Evidence index={i} />
+                        <Evidence concept={concept} onShuffle={shuffle} index={i} />
                       </div>
                     );
                   })}
@@ -486,34 +484,7 @@ export function ConceptLanding({
             </div>
           )}
         </section>
-        <section id="pc-product" className="pc-product">
-          <div className="pc-product-inner">
-            <div>
-              <p className="pc-kicker">
-                <i /> PANaCEa for PA students
-              </p>
-              <h2>
-                Know your next
-                <br />
-                <em>best step.</em>
-              </h2>
-            </div>
-            <div className="pc-product-action">
-              <p>
-                Take one clinical concept into your next study session. Start with a practice case
-                or open your own review queue.
-              </p>
-              <div className="pc-actions">
-                <button type="button" className="pc-primary" onClick={onSignUp}>
-                  Start studying <Arrow />
-                </button>
-                <button type="button" className="pc-link" onClick={openPractice}>
-                  Try the demo <Arrow />
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
+        <LandingEvidence onSignUp={onSignUp} onTry={openPractice} />
       </main>
       <footer className="pc-footer">
         <a className="pc-brand" href="#pc-top">
@@ -523,7 +494,12 @@ export function ConceptLanding({
         <span>Clinical reasoning for PA students</span>
         <a href="#pc-top">Back to top ↑</a>
       </footer>
-      <ConceptPractice open={practice} onClose={closePractice} />
+      <ConceptPractice
+        open={practice}
+        onClose={closePractice}
+        concept={concept}
+        onShuffle={shuffle}
+      />
     </div>
   );
 }

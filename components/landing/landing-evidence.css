@@ -1,0 +1,195 @@
+.pc-method,
+.pc-science {
+  scroll-margin-top: var(--mast);
+}
+
+.pc-method-inner,
+.pc-science-inner,
+.pc-study-start-inner {
+  width: min(100%, 1440px);
+  margin-inline: auto;
+  padding: clamp(48px, 6.5vw, 96px) clamp(24px, 6.2vw, 92px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: clamp(36px, 7vw, 108px);
+}
+
+.pc-method {
+  border-top: 1px solid var(--line);
+  background: #fbfafb;
+}
+
+.pc-method h2,
+.pc-science h2,
+.pc-study-start h2,
+.pc-session-list h3 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--serif);
+  font-size: clamp(35px, 3.9vw, 61px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.pc-method-copy h3,
+.pc-session-list dt {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.pc-method-copy h3 {
+  margin: 24px 0 5px;
+}
+
+.pc-method-copy p,
+.pc-session-list dd,
+.pc-study-start p {
+  margin: 0;
+  color: #514c5c;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.pc-method-copy .pc-method-intro {
+  margin-top: 18px;
+  font-size: clamp(17px, 1.4vw, 20px);
+}
+
+.pc-session-list {
+  align-self: start;
+  padding: clamp(24px, 3vw, 44px);
+  background: #f2eff4;
+  border: 1px solid #dcd8e1;
+  border-radius: 16px;
+}
+
+.pc-session-list h3 {
+  font-size: clamp(27px, 2.4vw, 38px);
+  letter-spacing: -0.035em;
+}
+
+.pc-session-list dl {
+  margin: 22px 0 0;
+}
+
+.pc-session-list dl > div {
+  padding-block: 14px;
+  border-top: 1px solid #d1cad8;
+}
+
+.pc-session-list dl > div:last-child {
+  padding-bottom: 0;
+}
+
+.pc-session-list dd {
+  margin-top: 4px;
+  font-size: 15px;
+}
+
+.pc-science {
+  background: #302e40;
+  color: #f9f6fa;
+}
+
+.pc-science h2 {
+  max-width: 18ch;
+}
+
+.pc-science-copy > p,
+.pc-study-finding > p {
+  margin: 18px 0 0;
+  color: #ece8ef;
+  font-size: 16px;
+  line-height: 1.62;
+}
+
+.pc-page .pc-science a {
+  display: inline-block;
+  margin-top: 13px;
+  color: #f6e8ff;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+  text-decoration-color: #a99eb6;
+}
+
+.pc-page .pc-science a:hover,
+.pc-page .pc-science a:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.pc-science a:focus-visible {
+  outline-color: #e9cbff;
+}
+
+.pc-study-finding {
+  align-self: center;
+  margin: 0;
+  padding-inline-start: clamp(24px, 3vw, 48px);
+  border-inline-start: 1px solid #797185;
+}
+
+.pc-study-number {
+  display: block;
+  margin-bottom: 14px;
+  color: #f2e6f7;
+  font: 400 clamp(55px, 5.8vw, 83px)/1 var(--serif);
+  letter-spacing: -0.055em;
+}
+
+.pc-study-number span {
+  color: #d6c8df;
+  font-size: 0.45em;
+  font-style: italic;
+}
+
+.pc-study-finding > p:first-child {
+  margin-top: 0;
+}
+
+.pc-study-finding .pc-study-scope {
+  margin-top: 16px;
+  color: #c7c0d0;
+  font-size: 14px;
+}
+
+.pc-study-start {
+  background: #eeebf1;
+  border-bottom: 1px solid var(--line);
+}
+
+.pc-study-start-inner {
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 26px;
+}
+
+.pc-study-start h2 {
+  font-size: clamp(31px, 3.3vw, 50px);
+}
+
+.pc-study-start p {
+  margin-top: 11px;
+}
+
+@media (max-width: 780px) {
+  .pc-method-inner,
+  .pc-science-inner,
+  .pc-study-start-inner {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding-inline: max(20px, 5vw);
+  }
+
+  .pc-study-finding {
+    padding: 24px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid #797185;
+  }
+}

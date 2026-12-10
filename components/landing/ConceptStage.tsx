@@ -1,7 +1,9 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import type { LandingConcept } from './landingCases';
 import './stage.css';
 
 type ConceptStageProps = {
+  concept: LandingConcept;
   progress: number;
   stage: number;
 };
@@ -81,7 +83,50 @@ const smooth = (n: number) => {
 };
 const blend = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function RhythmGlyph() {
+// Each mark stays with its concept as the plaque folds into the review queue.
+const conceptMarks = {
+  'av-dissociation': (
+    <>
+      <path className="pcs-trace-track" d="M2 16h116M2 43h116" />
+      <path
+        className="pcs-trace-a"
+        d="M2 16h10c3 0 3-8 7-8s4 8 7 8h14c3 0 3-8 7-8s4 8 7 8h14c3 0 3-8 7-8s4 8 7 8h14c3 0 3-8 7-8s4 8 7 8h8"
+      />
+      <path className="pcs-trace-v" d="M2 43h22l3 4 4-17 4 22 4-9h45l3 4 4-17 4 22 4-9h19" />
+    </>
+  ),
+  'iron-deficiency': (
+    <>
+      <g transform="rotate(-19 37 31)">
+        <ellipse className="pcs-trace-v" cx="37" cy="31" rx="22" ry="15" />
+        <ellipse className="pcs-trace-a" cx="37" cy="31" rx="11" ry="5" />
+      </g>
+      <g transform="rotate(18 85 19)">
+        <ellipse className="pcs-trace-a" cx="85" cy="19" rx="17" ry="11" />
+        <ellipse className="pcs-trace-a" cx="85" cy="19" rx="8" ry="4" />
+      </g>
+      <path className="pcs-trace-v" d="M72 45c6-9 26-11 34-3-5 8-23 12-34 3Z" />
+    </>
+  ),
+  'thyroid-feedback': (
+    <>
+      <path className="pcs-trace-track" d="M56 7v45M64 7v45M52 13h16m-16 7h16m-16 8h16m-16 8h16" />
+      <path
+        className="pcs-trace-v"
+        d="M59 31c-10 0-12-20-22-24-6-2-12 14-10 28 1 11 8 16 15 13 8-2 11-9 17-9s11 7 18 9c8 3 15-2 16-13 2-14-4-30-10-28-10 4-12 24-24 24Z"
+      />
+      <path className="pcs-trace-a" d="M35 17c-5 12-3 20 1 23m47-23c5 12 3 20-1 23" />
+    </>
+  ),
+  'bicarbonate-loss': (
+    <>
+      <path className="pcs-trace-v" d="M42 6c-5 10-17 21-17 30a17 17 0 0 0 34 0c0-9-12-20-17-30Z" />
+      <path className="pcs-trace-a" d="M33 35c-1 5 1 9 6 11m35-31h24M86 22v26m-9-9 9 9 9-9" />
+    </>
+  ),
+} satisfies Record<LandingConcept['id'], ReactNode>;
+
+function ConceptGlyph({ id }: { id: LandingConcept['id'] }) {
   return (
     <svg
       className="pcs-glyph"
@@ -90,17 +135,12 @@ function RhythmGlyph() {
       aria-hidden="true"
       focusable="false"
     >
-      <path className="pcs-trace-track" d="M2 16h116M2 43h116" />
-      <path
-        className="pcs-trace-a"
-        d="M2 16h10c3 0 3-8 7-8s4 8 7 8h14c3 0 3-8 7-8s4 8 7 8h14c3 0 3-8 7-8s4 8 7 8h14c3 0 3-8 7-8s4 8 7 8h8"
-      />
-      <path className="pcs-trace-v" d="M2 43h22l3 4 4-17 4 22 4-9h45l3 4 4-17 4 22 4-9h19" />
+      {conceptMarks[id]}
     </svg>
   );
 }
 
-export function ConceptStage({ progress, stage }: ConceptStageProps) {
+export function ConceptStage({ concept, progress, stage }: ConceptStageProps) {
   const p = Number.isFinite(progress) ? Math.max(0, Math.min(3, progress)) : 0;
   const from = Math.min(2, Math.floor(p));
   const fraction = smooth(p - from);
@@ -145,7 +185,7 @@ export function ConceptStage({ progress, stage }: ConceptStageProps) {
   };
 
   return (
-    <div className="pcs-stage" style={style} data-story-stage={stage}>
+    <div className="pcs-stage" style={style} data-story-stage={stage} data-concept={concept.id}>
       <img
         className="pcs-sculpture"
         src="/landing/concept-orbit.webp"
@@ -181,25 +221,25 @@ export function ConceptStage({ progress, stage }: ConceptStageProps) {
         </div>
       </div>
       <div className="pcs-queue-scene" aria-hidden={stage !== 3}>
-        <span className="pcs-caption pcs-queue-kicker">Learner workspace</span>
+        <span className="pcs-caption pcs-queue-kicker">Example study queue</span>
         <span className="pcs-queue-heading">Next review</span>
         <span className="pcs-queue-date">Tomorrow</span>
         <div className="pcs-next-row">
           <i aria-hidden="true" />
-          <span>Sleep apnea</span>
+          <span>Other reviews</span>
           <small>Later</small>
         </div>
       </div>
 
-      <div className="pcs-plaque" role="group" aria-label="Clinical concept: AV dissociation">
+      <div className="pcs-plaque" role="group" aria-label={`Clinical concept: ${concept.name}`}>
         <span className="pcs-plaque-edge" aria-hidden="true" />
         <span className="pcs-plaque-kicker" aria-hidden="true">
           Clinical concept
         </span>
-        <RhythmGlyph />
-        <span className="pcs-plaque-name">AV dissociation</span>
+        <ConceptGlyph id={concept.id} />
+        <span className="pcs-plaque-name">{concept.name}</span>
         <span className="pcs-plaque-caption" aria-hidden={stage > 1}>
-          Independent atrial and ventricular rhythms
+          {concept.caption}
         </span>
       </div>
     </div>

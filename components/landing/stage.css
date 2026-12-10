@@ -2,6 +2,8 @@
   width: 100%;
   aspect-ratio: 1.46;
   position: relative;
+  --pcs-glaze: #d1d4ff59;
+  --pcs-accent: #e5cef9;
   container-type: inline-size;
   isolation: isolate;
   font-family: Inter, 'Segoe UI', Arial, sans-serif;
@@ -9,6 +11,18 @@
   text-align: left;
   line-height: 1.25;
   user-select: none;
+}
+.pcs-stage[data-concept='iron-deficiency'] {
+  --pcs-glaze: #ecbaab69;
+  --pcs-accent: #ffe1d0;
+}
+.pcs-stage[data-concept='thyroid-feedback'] {
+  --pcs-glaze: #9adbd569;
+  --pcs-accent: #caf4e9;
+}
+.pcs-stage[data-concept='bicarbonate-loss'] {
+  --pcs-glaze: #a4c6f369;
+  --pcs-accent: #d3e9ff;
 }
 .pcs-stage *,
 .pcs-stage *::before,
@@ -35,7 +49,7 @@
   border: 1px solid #f8f5ff;
   border-radius: clamp(10px, 2.6cqw, 24px);
   background:
-    radial-gradient(ellipse at 88% 2%, #d1d4ff59 0%, transparent 35%),
+    radial-gradient(ellipse at 88% 2%, var(--pcs-glaze) 0%, transparent 35%),
     radial-gradient(ellipse at 4% 98%, #c19de666, transparent 45%),
     linear-gradient(145deg, #747795 0%, #393d60 26%, #292c4b 56%, #51527a 90%, #9e99b8);
   box-shadow:
@@ -88,7 +102,7 @@
   stroke-width: 1;
 }
 .pcs-trace-a {
-  stroke: #e5cef9;
+  stroke: var(--pcs-accent);
   stroke-width: 2.3;
   stroke-linecap: round;
 }
