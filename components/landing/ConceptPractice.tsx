@@ -5,18 +5,36 @@ import './practice.css';
 type PracticeProps = {
   concept: LandingConcept;
   onClose: () => void;
-  onShuffle: () => void;
+  initialAnswer?: number | null;
+  secondAnswer?: number | null;
+  onFirstAnswer: (index: number) => void;
+  onSecondAnswer: (index: number) => void;
+  onViewReview: () => void;
 };
+
+function validAnswer(index: number | null | undefined, optionCount: number): index is number {
+  return typeof index === 'number' && Number.isInteger(index) && index >= 0 && index < optionCount;
+}
 
 function PracticeSession({
   concept,
   onClose,
-  onShuffle,
+  initialAnswer,
+  secondAnswer,
+  onFirstAnswer,
+  onSecondAnswer,
+  onViewReview,
   titleId,
 }: PracticeProps & { titleId: string }) {
-  const [caseIndex, setCaseIndex] = useState(0);
-  const [choice, setChoice] = useState<number | null>(null);
-  const [answers, setAnswers] = useState<number[]>([]);
+  const [answers, setAnswers] = useState<number[]>(() => {
+    if (!validAnswer(initialAnswer, concept.cases[0].options.length)) return [];
+    if (!validAnswer(secondAnswer, concept.cases[1].options.length)) return [initialAnswer];
+    return [initialAnswer, secondAnswer];
+  });
+  const [caseIndex, setCaseIndex] = useState(
+    answers.length === concept.cases.length ? answers.length : 0
+  );
+  const [choice, setChoice] = useState<number | null>(answers[caseIndex] ?? null);
   const title = useRef<HTMLHeadingElement>(null);
   const radioName = useId();
   const current = concept.cases[caseIndex];
@@ -33,6 +51,8 @@ function PracticeSession({
       setCaseIndex(caseIndex + 1);
     } else if (choice !== null) {
       setAnswers([...answers, choice]);
+      if (caseIndex === 0) onFirstAnswer(choice);
+      else onSecondAnswer(choice);
     }
   }
 
@@ -56,16 +76,9 @@ function PracticeSession({
           </svg>
         </button>
       </div>
-      <div className="pc-practice-progress">
-        <p className="pc-practice-step">
-          {current ? `Case ${caseIndex + 1} of ${concept.cases.length}` : 'Practice summary'}
-        </p>
-        {current && caseIndex === 0 && !checked && (
-          <button className="pc-practice-shuffle" type="button" onClick={onShuffle}>
-            Switch topic
-          </button>
-        )}
-      </div>
+      <p className="pc-practice-step">
+        {current ? `Case ${caseIndex + 1} of ${concept.cases.length}` : 'Practice summary'}
+      </p>
       <h2 ref={title} id={titleId} tabIndex={-1}>
         {current?.title ?? concept.name}
       </h2>
@@ -120,22 +133,16 @@ function PracticeSession({
             <h3>How this informs a review</h3>
             <p>
               {answers.every((answer, i) => answer === concept.cases[i]?.answer)
-                ? 'You applied the concept correctly in both cases. In a study session, successful recall can extend the time until a later review.'
-                : 'One missed question gives you a specific reason to revisit this concept. In a study session, missed reviews can bring the next practice opportunity closer.'}
+                ? 'You answered both cases correctly. In your study plan, successful recall can lengthen the review interval.'
+                : 'A missed question can bring this concept back sooner in your study plan.'}
             </p>
-            <p className="pc-demo-note">This public demo leaves your study schedule untouched.</p>
           </div>
           <p className="pc-practice-source">
             Clinical reference <a href={concept.source.url}>{concept.source.title}</a>
           </p>
-          <div className="pc-practice-actions">
-            <button type="button" className="pc-practice-primary" onClick={onClose}>
-              Finish practice
-            </button>
-            <button type="button" className="pc-practice-secondary" onClick={onShuffle}>
-              Try another topic
-            </button>
-          </div>
+          <button type="button" className="pc-practice-primary" onClick={onViewReview}>
+            See my example review
+          </button>
         </>
       )}
     </div>
@@ -145,7 +152,11 @@ function PracticeSession({
 export function ConceptPractice({
   open,
   onClose,
-  onShuffle,
+  initialAnswer,
+  secondAnswer,
+  onFirstAnswer,
+  onSecondAnswer,
+  onViewReview,
   concept,
 }: PracticeProps & { open: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -178,7 +189,11 @@ export function ConceptPractice({
           key={concept.id}
           titleId={titleId}
           concept={concept}
-          onShuffle={onShuffle}
+          initialAnswer={initialAnswer}
+          secondAnswer={secondAnswer}
+          onFirstAnswer={onFirstAnswer}
+          onSecondAnswer={onSecondAnswer}
+          onViewReview={onViewReview}
           onClose={onClose}
         />
       )}

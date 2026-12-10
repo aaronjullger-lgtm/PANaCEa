@@ -34,18 +34,11 @@
   padding: clamp(1.2rem, 4.5vw, 2.3rem);
 }
 
-.pc-practice-top,
-.pc-practice-actions {
+.pc-practice-top {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-}
-
-.pc-practice-top {
   justify-content: space-between;
-}
-.pc-practice-actions {
-  flex-wrap: wrap;
 }
 
 .pc-practice .pc-practice-kicker,
@@ -59,26 +52,8 @@
   text-transform: uppercase;
 }
 
-.pc-practice-progress {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 2.75rem;
-}
-
-.pc-practice .pc-practice-shuffle {
-  min-height: 2.75rem;
-  padding: 0.4rem 0.15rem;
-  border: 0;
-  background: transparent;
-  color: var(--practice-accent);
-  cursor: pointer;
-  font:
-    600 0.85rem/1.25 system-ui,
-    sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
+.pc-practice .pc-practice-step {
+  margin-top: 0.65rem;
 }
 
 .pc-practice h2,
@@ -163,7 +138,6 @@
 }
 
 .pc-practice .pc-practice-primary,
-.pc-practice .pc-practice-secondary,
 .pc-practice .pc-practice-close {
   display: inline-flex;
   align-items: center;
@@ -182,14 +156,10 @@
   cursor: pointer;
 }
 
-.pc-practice .pc-practice-secondary,
 .pc-practice .pc-practice-close {
   border-color: #bdbece;
   color: var(--practice-ink);
   background: transparent;
-}
-
-.pc-practice .pc-practice-close {
   width: 2.75rem;
   padding: 0;
   border-radius: 50%;
@@ -227,16 +197,11 @@
   letter-spacing: 0;
 }
 
-.pc-practice-takeaway .pc-demo-note,
 .pc-practice-source {
-  margin: 0.65rem 0 0.3rem;
+  margin: 0 0 1.25rem;
   color: var(--practice-muted);
   font-size: 0.83rem;
   line-height: 1.5;
-}
-
-.pc-practice-source {
-  margin: 0 0 1.25rem;
 }
 
 .pc-practice-source a {

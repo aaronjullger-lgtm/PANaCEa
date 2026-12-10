@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { landingConcepts } from './landingCases';
 
 const historyKey = 'panacea:public-case-rotation:v1';
@@ -31,21 +31,19 @@ export function drawLandingConcept(history: readonly string[], random = Math.ran
 
 export function useLandingConcept() {
   const [concept, setConcept] = useState(landingConcepts[0]);
-  const history = useRef<string[] | null>(null);
-  const shuffle = useCallback(() => {
-    const next = drawLandingConcept(history.current ?? readHistory());
-    history.current = next.history;
+  const assigned = useRef(false);
+
+  useBeforePaint(() => {
+    // React StrictMode replays mount effects, but a visit consumes only one pair.
+    if (assigned.current) return;
+    assigned.current = true;
+    const next = drawLandingConcept(readHistory());
     setConcept(next.concept);
     try {
       window.localStorage.setItem(historyKey, JSON.stringify(next.history));
     } catch {
-      // The in-memory cycle still works if the visitor blocks browser storage.
+      // Storage is optional. The same pair stays on screen for this visit.
     }
   }, []);
-
-  useBeforePaint(() => {
-    // React StrictMode replays mount effects in development.
-    if (history.current === null) shuffle();
-  }, [shuffle]);
-  return { concept, shuffle };
+  return { concept };
 }

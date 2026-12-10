@@ -11,169 +11,319 @@ const host = process.env.PANACEA_SMOKE_HOST ?? '127.0.0.1';
 const baseUrl = `http://${host}:${port}`;
 const viteCliPath = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 
-// Independent answer keys catch mismatches between the public story and the quiz.
-const answerKeys = {
-  'AV dissociation': ['Complete AV block', 'Junctional escape rhythm'],
-  'Iron stores': ['Low ferritin', 'High binding capacity, low transferrin saturation'],
-  'Thyroid feedback': ['Thyroid gland', 'The pituitary provides too little TSH stimulation'],
-  'Bicarbonate loss': [
-    'Normal-gap metabolic acidosis',
-    'Loss of bicarbonate-rich intestinal fluid',
-  ],
+// These answer keys and clinical references are independent of the page's case bank.
+const cases = {
+  'av-dissociation': {
+    name: 'AV dissociation',
+    answers: ['Complete AV block', 'Junctional escape rhythm'],
+    source:
+      'https://www.merckmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrioventricular-block',
+  },
+  'iron-deficiency': {
+    name: 'Iron stores',
+    answers: ['Iron deficiency', 'High binding capacity, low transferrin saturation'],
+    source:
+      'https://www.merckmanuals.com/professional/hematology/anemias-caused-by-deficient-erythropoiesis/iron-deficiency-anemia',
+  },
+  'thyroid-feedback': {
+    name: 'Thyroid feedback',
+    answers: ['Thyroid gland', 'The pituitary provides too little TSH stimulation'],
+    source: 'https://www.thyroid.org/thyroid-function-tests/',
+  },
+  'bicarbonate-loss': {
+    name: 'Bicarbonate loss',
+    answers: ['Normal-gap metabolic acidosis', 'Loss of bicarbonate-rich intestinal fluid'],
+    source:
+      'https://www.msdmanuals.com/professional/nephrology/acid-base-regulation-and-disorders/metabolic-acidosis',
+  },
 };
 
-const landingHeading = /PANCE prep by clinical concept/i;
-const activeCard = '.pc-evidence-layer[aria-hidden="false"]';
+async function requireFocus(locator, message) {
+  await locator
+    .and(locator.page().locator(':focus'))
+    .waitFor({ timeout: 2000 })
+    .catch(() => {
+      throw new Error(message);
+    });
+}
 
-async function checkPractice(page, name, storyQuestions) {
-  const opener = page.getByRole('button', { name: 'Try a practice case', exact: true }).first();
+async function noTopicSwitcher(container) {
+  const switches = container.getByRole('button', {
+    name: /shuffle|switch topic|another topic|change (?:case|topic)/i,
+    includeHidden: true,
+  });
+  if (await switches.count()) throw new Error('Public walkthrough exposes a manual topic switch');
+}
+
+async function readVisit(page) {
+  const firstStage = page.locator('#pc-story .pcs-stage').first();
+  await firstStage.waitFor();
+  const id = await firstStage.getAttribute('data-concept');
+  if (!Object.hasOwn(cases, id)) throw new Error('Unknown public case: ' + id);
+  await noTopicSwitcher(page);
+  return { ...cases[id], id };
+}
+
+async function chooseWithKeyboard(page, control) {
+  await control.focus();
+  await page.keyboard.press('Space');
+}
+
+async function answerInDialog(page, dialog, answer, correct) {
+  const options = dialog.getByRole('radio');
+  const expected = dialog.getByRole('radio', { name: answer, exact: true });
+  await expected.waitFor();
+  const incorrect =
+    (await options.first().inputValue()) === answer ? options.nth(1) : options.first();
+  const selected = correct ? expected : incorrect;
+  await chooseWithKeyboard(page, selected);
+  await dialog.getByRole('button', { name: 'Check answer' }).click();
+  await expectFeedback(dialog, answer, correct);
+}
+
+async function expectFeedback(scope, answer, correct) {
+  const message = (correct ? 'Correct. ' : 'The best answer is ') + answer + '.';
+  await scope.getByRole('status').getByText(message, { exact: true }).waitFor();
+  const explanation = await scope.getByRole('status').locator('p').innerText();
+  if (explanation.trim().length < 20) throw new Error('Missing clinical explanation for ' + answer);
+}
+
+async function checkPractice(page, visit, inlineCorrect, opener) {
   await opener.focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
-  for (const [index, answer] of answerKeys[name].entries()) {
-    await dialog.getByRole('group', { name: storyQuestions[index], exact: true }).waitFor();
-    const correct = dialog.getByRole('radio', { name: answer, exact: true });
-    await correct.waitFor();
-    if (index === 0) {
-      await correct.check();
-    } else {
-      const first = dialog.getByRole('radio').first();
-      const choice =
-        (await first.inputValue()) === answer ? dialog.getByRole('radio').nth(1) : first;
-      await choice.check();
-    }
-    await dialog.getByRole('button', { name: 'Check answer' }).click();
-    const expected = (index === 0 ? 'Correct. ' : 'The best answer is ') + answer + '.';
-    await dialog.getByRole('status').getByText(expected, { exact: true }).waitFor();
-    const explanation = await dialog.getByRole('status').locator('p').innerText();
-    if (explanation.length < 20) throw new Error('Missing answer explanation');
-    await dialog
-      .getByRole('button', { name: index === 0 ? 'Try the next case' : 'See the connection' })
-      .click();
-  }
-  await dialog.getByRole('heading', { name, exact: true }).waitFor();
-  await dialog.getByText(/missed question/i).waitFor();
-  await dialog.locator('.pc-practice-source a[href^="https://"]').waitFor();
+  await dialog.waitFor();
+  await requireFocus(dialog.getByRole('heading').first(), 'Practice did not focus its heading');
+  await noTopicSwitcher(dialog);
+  await expectFeedback(dialog, visit.answers[0], inlineCorrect);
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
-  if (!(await opener.evaluate((node) => node === document.activeElement))) {
-    throw new Error('Focus did not return to the practice button');
-  }
-}
-
-async function checkDesktopWalkthrough(page) {
-  const chapters = page.getByRole('navigation', { name: 'Story chapters' });
-  const card = page.locator(activeCard);
-  const seen = new Set();
-  for (let i = 0; i < Object.keys(answerKeys).length; i++) {
-    const name = (await page.locator('.pc-desktop-art .pcs-plaque-name').innerText()).trim();
-    if (!Object.hasOwn(answerKeys, name) || seen.has(name))
-      throw new Error('Unexpected case rotation: ' + name);
-    seen.add(name);
-    const plaque = page.getByRole('group', { name: 'Clinical concept: ' + name, exact: true });
-    const original = await plaque.elementHandle();
-    const questions = [await card.locator('.pc-question').innerText()];
-    try {
-      for (const chapter of ['Second case', 'Review timing', 'Study queue', 'First case']) {
-        const control = chapters.getByRole('button', { name: new RegExp(chapter, 'i') });
-        await control.click();
-        await chapters
-          .getByRole('button', { name: new RegExp(chapter, 'i'), current: 'step' })
-          .waitFor();
-        if (chapter === 'Second case') {
-          questions.push(await card.locator('.pc-question').innerText());
-          if (questions[0] === questions[1])
-            throw new Error('The second case reused the first question');
-        } else if (chapter === 'Review timing') {
-          await card.getByText('Example learner', { exact: true }).waitFor();
-          await card.getByText('Response time', { exact: true }).waitFor();
-        } else if (chapter === 'Study queue') {
-          await card.getByText('Example queue', { exact: true }).waitFor();
-          const queueConcept = await card.locator('strong').innerText();
-          if (!queueConcept.endsWith(' / ' + name))
-            throw new Error('Queue lost the selected concept');
-        } else {
-          await card.getByText(questions[0], { exact: true }).waitFor();
-        }
-        if (!(await plaque.evaluate((node, first) => node === first, original))) {
-          throw new Error('Concept element was replaced at ' + chapter);
-        }
-      }
-      await checkPractice(page, name, questions);
-    } finally {
-      await original.dispose();
-    }
-    if (seen.size < Object.keys(answerKeys).length) {
-      await card.getByRole('button', { name: 'Shuffle case' }).click();
-      await plaque.waitFor({ state: 'detached' });
-    } else {
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.locator('.pc-desktop-art .pcs-plaque-name').waitFor();
-      if ((await page.locator('.pc-desktop-art .pcs-plaque-name').innerText()) === name) {
-        throw new Error('Reload immediately repeated the previous topic');
-      }
-    }
-  }
+  await requireFocus(opener, 'Closing the demo did not restore focus');
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('button', { name: 'Try the next case' }).click();
+  await answerInDialog(page, dialog, visit.answers[1], !inlineCorrect);
+  await dialog.getByRole('button', { name: 'See the connection' }).click();
+  await dialog.getByRole('heading', { name: visit.name, exact: true }).waitFor();
+  await dialog.locator('a[href="' + visit.source + '"]').waitFor();
+  await noTopicSwitcher(dialog);
+  await dialog.getByRole('button', { name: 'See my example review' }).click();
+  await dialog.waitFor({ state: 'hidden' });
 }
 
 async function checkReferences(page) {
-  for (const [section, href] of [
-    ['Study tools', '#pc-product'],
-    ['Learning science', '#pc-science'],
-  ]) {
-    const link = page
-      .getByRole('navigation', { name: 'Primary' })
-      .getByRole('link', { name: section, exact: true });
-    if ((await link.getAttribute('href')) !== href)
-      throw new Error('Broken destination: ' + section);
-    await link.click();
-    await page.waitForFunction((hash) => location.hash === hash, href);
-    await page.locator(href).getByRole('heading').first().waitFor();
+  const product = page.locator('#pc-product');
+  const science = page.locator('#pc-science');
+  for (const hash of ['#pc-product', '#pc-science']) {
+    const primary = page.getByRole('navigation', { name: 'Primary', exact: true });
+    await primary.locator('a[href="' + hash + '"]').click();
+    await page.waitForFunction((hash) => location.hash === hash, hash);
+    await page.locator(hash).getByRole('heading').first().waitFor();
   }
-  for (const url of [
-    'https://pubmed.ncbi.nlm.nih.gov/16719566/',
-    'https://link.springer.com/article/10.1007/s10459-023-10274-3',
+  const modes = product.getByRole('group', { name: 'Practice mode' });
+  const matrix = product.getByRole('table', { name: 'Example case mix' });
+  for (const [name, size] of [
+    ['Core practice', 12],
+    ['System drill', 6],
+    ['Condition drill', 3],
   ]) {
-    await page
-      .locator('#pc-science')
-      .locator('a[href="' + url + '"]')
+    const option = modes.getByRole('radio', { name, exact: true });
+    await chooseWithKeyboard(page, option);
+    if (!(await option.isChecked())) throw new Error('Practice mode failed to select ' + name);
+    if ((await matrix.getByRole('button').count()) !== size)
+      throw new Error('Wrong case mix for ' + name);
+    if (name === 'Core practice') {
+      const asthma = matrix.getByRole('button', { name: 'Asthma, Treatment' });
+      await asthma.focus();
+      await page.keyboard.press('Enter');
+      await product
+        .getByRole('status')
+        .getByText(/Asthma.*Treatment/)
+        .waitFor();
+    } else {
+      await product
+        .getByRole('status')
+        .getByText(/Heart failure.*Treatment/)
+        .waitFor();
+    }
+  }
+  await science
+    .locator('a[href="https://link.springer.com/article/10.1007/s10459-023-10274-3"]')
+    .waitFor();
+  const detail = science.getByText('How far apart should reviews be?', { exact: true });
+  const source = science.locator('a[href="https://pubmed.ncbi.nlm.nih.gov/16719566/"]');
+  await detail.focus();
+  await page.keyboard.press('Enter');
+  await source.waitFor();
+  await page.keyboard.press('Enter');
+  await source.waitFor({ state: 'hidden' });
+  const signUp = page.getByRole('button', { name: 'Create an account', exact: true });
+  await signUp.focus();
+  await page.keyboard.press('Enter');
+  const auth = page.getByRole('dialog', { name: 'Create your PANaCEa account' });
+  await auth.waitFor();
+  await page.keyboard.press('Escape');
+  await auth.waitFor({ state: 'hidden' });
+  await requireFocus(signUp, 'Signup did not return focus');
+}
+
+const landingHeading = /\?$/;
+const chapterLabels = ['Case 1', 'Case 2', 'Review timing', 'Study queue'];
+const flowIds = ['first-case', 'next-case', 'review-timing', 'review-queue'];
+
+async function scrollToChapter(page, visit, index) {
+  const story = page.locator('#pc-story');
+  await story.evaluate(
+    (section, { index, id }) => {
+      const mast = document.querySelector('.pc-header').getBoundingClientRect().height;
+      const pin = section.querySelector('.pc-pin');
+      const frame = section.querySelector('#' + id);
+      let top;
+      if (pin) {
+        const travel = section.offsetHeight - pin.offsetHeight;
+        top = section.getBoundingClientRect().top + (travel * index) / 3 - mast;
+      } else {
+        const stageHeight =
+          section.querySelector('.pc-mobile-art')?.getBoundingClientRect().height ?? 0;
+        top = frame.getBoundingClientRect().top - mast - stageHeight - 8;
+      }
+      window.scrollTo({ top: window.scrollY + top, behavior: 'instant' });
+    },
+    { index, id: flowIds[index] }
+  );
+  await page.waitForFunction(
+    ({ index }) => document.querySelector('#pc-story')?.dataset.activeChapter === String(index),
+    { index }
+  );
+  const stage = story
+    .locator('[data-story-stage="' + index + '"][data-concept="' + visit.id + '"]')
+    .first();
+  await stage.waitFor();
+  if (index === 0) {
+    await stage.getByRole('group', { name: /^Clinical evidence:/ }).waitFor();
+  } else {
+    await stage
+      .getByRole('group', { name: 'Clinical concept: ' + visit.name, exact: true })
       .waitFor();
   }
 }
 
-async function checkMobileFlow(page, reducedMotion) {
-  const story = page.locator('#pc-story');
-  const first = story.locator('#first-case');
-  const last = story.locator('#review-queue');
-  const questions = [
-    await first.locator('.pc-question').innerText(),
-    await story.locator('#next-case .pc-question').innerText(),
-  ];
-  const plaqueName = (await story.locator('.pcs-plaque-name').first().innerText()).trim();
-  if (!Object.hasOwn(answerKeys, plaqueName)) throw new Error('Unknown concept on mobile');
-  await story.locator('#review-timing').getByText('Example learner', { exact: true }).waitFor();
-  if (!(await last.locator('.pc-file-body strong').innerText()).endsWith(' / ' + plaqueName)) {
-    throw new Error('Queue and opening concept differ on mobile');
-  }
-  if (reducedMotion) {
-    for (let i = 0; i < 4; i++) {
-      const frame = story.locator('[data-flow-chapter="' + i + '"]');
-      await frame
-        .locator('[data-story-stage="' + i + '"]')
-        .getByRole('group', { name: 'Clinical concept: ' + plaqueName })
-        .waitFor();
-    }
-    if (await story.locator('.pc-mobile-art').count())
-      throw new Error('Sticky mobile animation present in reduced motion');
+async function answerInline(page, index, answer, correct) {
+  const group = page.getByRole('group', { name: 'Answer case ' + index, exact: true });
+  const options = group.getByRole('button');
+  const expected = group.getByRole('button', { name: answer, exact: true });
+  await expected.waitFor();
+  const names = await options.allTextContents();
+  if (names.length !== 3) throw new Error('Expected three choices for inline case ' + index);
+  const selected = correct
+    ? expected
+    : options.nth(names.findIndex((name) => !name.includes(answer)));
+  await selected.focus();
+  await page.keyboard.press('Enter');
+  await checkInlineVerdict(page, index, answer, correct);
+  await requireFocus(
+    page.locator('[data-verdict="' + (index - 1) + '"]'),
+    'Keyboard focus was lost after the inline answer'
+  );
+}
+
+async function checkInlineVerdict(page, index, answer, correct) {
+  const verdict = page.locator('[data-verdict="' + (index - 1) + '"]');
+  await verdict.getByText(correct ? 'Correct' : 'Best answer', { exact: true }).waitFor();
+  await verdict.getByText(answer, { exact: true }).waitFor();
+  const clue = await verdict.locator('p').last().innerText();
+  if (clue.trim().length < 20) throw new Error('Missing inline explanation for ' + answer);
+}
+
+async function checkVisit(page, visit, inlineCorrect, finishInline) {
+  await scrollToChapter(page, visit, 0);
+  const opening = page.getByRole('heading', { level: 1 }).first();
+  const firstQuestion = (await opening.innerText()).trim();
+  if (!firstQuestion.endsWith('?')) throw new Error('The opening is missing its clinical question');
+  await answerInline(page, 1, visit.answers[0], inlineCorrect);
+  const opener = page.getByRole('button', { name: 'Try a sample case', exact: true });
+  if (finishInline) {
+    await scrollToChapter(page, visit, 1);
+    await answerInline(page, 2, visit.answers[1], !inlineCorrect);
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('heading', { name: visit.name, exact: true }).waitFor();
+    await dialog.locator('a[href="' + visit.source + '"]').waitFor();
+    await noTopicSwitcher(dialog);
+    await dialog.getByRole('button', { name: 'See my example review' }).click();
+    await dialog.waitFor({ state: 'hidden' });
   } else {
-    const stage = story.locator('.pc-mobile-art .pcs-stage');
-    await page.locator('#pc-product').scrollIntoViewIfNeeded();
-    await story.locator('.pc-mobile-art [data-story-stage="3"]').waitFor();
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await story.locator('.pc-mobile-art [data-story-stage="0"]').waitFor();
-    await stage.getByRole('group', { name: 'Clinical concept: ' + plaqueName }).waitFor();
+    await checkPractice(page, visit, inlineCorrect, opener);
   }
-  await checkPractice(page, plaqueName, questions);
+  const story = page.locator('#pc-story');
+  await page.waitForFunction(
+    () => document.querySelector('#pc-story')?.dataset.activeChapter === '3'
+  );
+  for (const index of [0, 1, 2, 3, 0]) {
+    await scrollToChapter(page, visit, index);
+    if (index < 2) {
+      await checkInlineVerdict(
+        page,
+        index + 1,
+        visit.answers[index],
+        index === 0 ? inlineCorrect : !inlineCorrect
+      );
+    } else if (index === 2) {
+      const log = story.getByLabel('Answers in this demo');
+      for (const [patient, correct] of [
+        [1, inlineCorrect],
+        [2, !inlineCorrect],
+      ]) {
+        const entry = log.locator('div').filter({ hasText: 'Patient ' + patient });
+        await entry.getByText(correct ? 'Recalled' : 'Missed', { exact: true }).waitFor();
+      }
+    }
+  }
+  if ((await opening.innerText()).trim() !== firstQuestion)
+    throw new Error('The opening changed during this visit');
+  await noTopicSwitcher(page);
+}
+
+async function checkDesktopWalkthrough(page) {
+  const seen = new Set();
+  for (let i = 0; i < Object.keys(cases).length; i++) {
+    if (i) await page.reload({ waitUntil: 'domcontentloaded' });
+    const visit = await readVisit(page);
+    if (seen.has(visit.id)) throw new Error('Case repeated before the cycle finished: ' + visit.id);
+    seen.add(visit.id);
+    await checkVisit(page, visit, i % 2 === 0, i % 2 === 1);
+    const nav = page.getByRole('navigation', { name: 'Story chapters' });
+    for (const index of [1, 2, 3, 0]) {
+      const label = new RegExp(chapterLabels[index], 'i');
+      await nav.getByRole('button', { name: label }).focus();
+      await page.keyboard.press('Enter');
+      await nav.getByRole('button', { name: label, current: 'step' }).waitFor();
+    }
+    if (i === Object.keys(cases).length - 1) {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      if ((await readVisit(page)).id === visit.id)
+        throw new Error('Reload repeated the last case across cycles');
+    }
+  }
+}
+
+async function checkMobileFlow(page, reducedMotion) {
+  const visit = await readVisit(page);
+  const story = page.locator('#pc-story');
+  if (reducedMotion) {
+    if (await story.locator('.pc-mobile-art').count())
+      throw new Error('Reduced-motion page contains a sticky animation');
+    if ((await story.locator('[data-flow-chapter]').count()) !== 4)
+      throw new Error('Missing static chapter');
+  }
+  await checkVisit(page, visit, reducedMotion, true);
+  const menu = page.locator('summary[aria-label="Navigation menu"]');
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
+  await nav.locator('a[href="#pc-product"]').click();
+  await page.waitForFunction(() => location.hash === '#pc-product');
+  await nav.waitFor({ state: 'hidden' });
 }
 
 const routes = [
