@@ -1,0 +1,162 @@
+.pc-practice {
+  --practice-ink: #212539;
+  --practice-muted: #515970;
+  --practice-accent: #51447f;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: min(38rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 1px solid #b7b6c8;
+  border-radius: 1.35rem;
+  color: var(--practice-ink);
+  background: linear-gradient(145deg, #fafafc 35%, #f0eef7);
+  box-shadow: 0 2rem 7rem #181a3745;
+  font: 400 1rem/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color-scheme: light;
+}
+
+.pc-practice::backdrop {
+  background: rgb(24 26 47 / 56%);
+}
+
+.pc-practice-body {
+  padding: clamp(1.2rem, 4.5vw, 2.3rem);
+}
+
+.pc-practice-top, .pc-practice-actions {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.pc-practice-top { justify-content: space-between; }
+.pc-practice-actions { flex-wrap: wrap; }
+
+.pc-practice .pc-practice-kicker, .pc-practice .pc-practice-step {
+  margin: 0;
+  color: var(--practice-accent);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.pc-practice .pc-practice-step { margin-top: .95rem; }
+
+.pc-practice h2, .pc-practice h3 {
+  margin: .25rem 0 .85rem;
+  color: var(--practice-ink);
+  font: 400 clamp(2rem, 6vw, 3rem)/1.05 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.045em;
+  text-transform: none;
+}
+
+.pc-practice h3 { font-size: 1.75rem; }
+.pc-practice .pc-practice-stem, .pc-practice-takeaway p {
+  margin: 0 0 1.25rem;
+  color: var(--practice-muted);
+  font: inherit;
+}
+
+.pc-practice fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pc-practice legend {
+  padding: 0;
+  margin: 0 0 .65rem;
+  color: var(--practice-ink);
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.pc-practice .pc-practice-option {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  min-height: 2.75rem;
+  margin: 0 0 .45rem;
+  padding: .55rem .85rem;
+  box-sizing: border-box;
+  border: 1px solid #c9c9d6;
+  border-radius: .65rem;
+  color: var(--practice-ink);
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+}
+
+.pc-practice-option[data-selected="true"] {
+  border-color: var(--practice-accent);
+  background: #eeeaf8;
+}
+
+.pc-practice fieldset:disabled .pc-practice-option { cursor: default; }
+
+.pc-practice input[type="radio"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--practice-accent);
+}
+
+.pc-practice :focus-visible, .pc-practice-option:has(input:focus-visible) {
+  outline: 3px solid #674cb0;
+  outline-offset: 3px;
+}
+
+.pc-practice .pc-practice-primary, .pc-practice .pc-practice-secondary, .pc-practice .pc-practice-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: .65rem 1.1rem;
+  border: 1px solid var(--practice-ink);
+  border-radius: .65rem;
+  background: var(--practice-ink);
+  color: #fff;
+  font: 600 .9rem/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.pc-practice .pc-practice-secondary, .pc-practice .pc-practice-close {
+  border-color: #bdbece;
+  color: var(--practice-ink);
+  background: transparent;
+}
+
+.pc-practice .pc-practice-close { width: 2.75rem; padding: 0; border-radius: 50%; }
+.pc-practice form .pc-practice-primary { margin-top: .75rem; }
+
+.pc-practice-feedback:not(:empty), .pc-practice-takeaway {
+  margin: .9rem 0 .3rem;
+  padding: .8rem 1rem;
+  border-left: 3px solid #8871b0;
+  border-radius: 0 .5rem .5rem 0;
+  background: #eae7f1;
+  color: var(--practice-ink);
+}
+
+.pc-practice-feedback p { margin: .25rem 0 0; font-size: .92rem; }
+.pc-practice-takeaway { margin-bottom: 1.2rem; }
+.pc-practice-takeaway p { margin-bottom: 0; }
+
+@media (max-width: 32rem) {
+  .pc-practice { width: calc(100% - 1.1rem); max-height: calc(100dvh - 1.1rem); border-radius: 1rem; }
+  .pc-practice .pc-practice-option { padding-block: .7rem; }
+  .pc-practice-body { padding: 1.2rem; }
+}

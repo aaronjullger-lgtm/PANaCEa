@@ -16,16 +16,35 @@ const routes = [
     name: 'landing-desktop',
     path: '/',
     viewport: { width: 1440, height: 1100 },
-    heading: /Master the PANCE one clinical case at a time/i,
+    heading: /The question\s*changes\.\s*The concept stays\./i,
     forbidModelRequests: true,
     assertions: [
-      { description: 'diagnostic story section', selector: '#diagnostic-story' },
-      { description: 'training modes dock section', selector: '#training-modes' },
+      { description: 'opening ECG case', text: /Which rhythm explains the syncope/i },
+      { description: 'public product entry', selector: '#pc-product' },
       {
-        description: 'dashboard command-center preview copy',
-        text: /StudyPanacea readiness command center/i,
+        description: 'same concept travels through the second case, review timing, queue, and back',
+        async check(page) {
+          const chapters = page.getByRole('navigation', { name: 'Story chapters' });
+          const concept = page.getByRole('group', { name: 'Clinical concept: AV dissociation' });
+          const firstPlaque = await concept.elementHandle({ timeout: 5000 });
+          try {
+            for (const [chapter, expected] of [
+              ['A different case', /What keeps the ventricles beating/i],
+              ['Review timing', /A fresh case tomorrow is one possible next review/i],
+              ['Your queue', /Tomorrow, look for the relationship/i],
+              ['The first case', /Which rhythm explains the syncope/i],
+            ]) {
+              await chapters.getByRole('button', { name: new RegExp(chapter, 'i') }).click();
+              const visibleCase = page.locator('.pc-evidence-layer[aria-hidden="false"]');
+              await visibleCase.getByText(expected).waitFor({ timeout: 5000 });
+              const retained = await concept.evaluate((node, original) => node === original, firstPlaque);
+              if (!retained) throw new Error(`Concept element was replaced at "${chapter}"`);
+            }
+          } finally {
+            await firstPlaque.dispose();
+          }
+        },
       },
-      { description: 'synthetic clinical image lab copy', text: /Clinical image training viewer/i },
     ],
   },
   {
@@ -33,12 +52,29 @@ const routes = [
     path: '/',
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
-    heading: /Master the PANCE one clinical case at a time/i,
+    heading: /The question\s*changes\.\s*The concept stays\./i,
     forbidModelRequests: true,
     checkHorizontalOverflow: true,
     assertions: [
-      { description: 'diagnostic story section', selector: '#diagnostic-story' },
-      { description: 'training modes dock section', selector: '#training-modes' },
+      { description: 'first case in document flow', selector: '#first-case[data-flow-chapter="0"]' },
+      { description: 'second case in document flow', selector: '#next-case[data-flow-chapter="1"]' },
+      { description: 'illustrative review evidence', text: /Illustrative example/i },
+      { description: 'learner review queue', text: /Tomorrow, look for the relationship/i },
+      {
+        description: 'anonymous practice is keyboard accessible',
+        async check(page) {
+          const opener = page.getByRole('button', { name: /Try a practice case/i }).first();
+          await opener.focus();
+          await page.keyboard.press('Enter');
+          const dialog = page.getByRole('dialog', { name: 'A faint at breakfast' });
+          await dialog.getByRole('radio', { name: 'Complete AV block' }).waitFor({ timeout: 5000 });
+          await page.keyboard.press('Escape');
+          await dialog.waitFor({ state: 'hidden', timeout: 5000 });
+          if (!(await opener.evaluate((node) => node === document.activeElement))) {
+            throw new Error('Focus did not return to the practice button');
+          }
+        },
+      },
     ],
   },
   {
@@ -249,7 +285,9 @@ try {
 
     for (const assertion of route.assertions ?? []) {
       try {
-        if (assertion.selector) {
+        if (assertion.check) {
+          await assertion.check(page);
+        } else if (assertion.selector) {
           await page
             .locator(assertion.selector)
             .first()
