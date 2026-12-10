@@ -82,6 +82,13 @@ function AuthDialog({
 export function LandingPage() {
   const [auth, setAuth] = useState<{ mode: AuthMode; opener: HTMLElement | null } | null>(null);
   function openAuth(mode: AuthMode) {
+    // The production Clerk instance accepts the product domain. Pages previews
+    // can run the anonymous cases locally and hand account access to the app.
+    const host = window.location.hostname;
+    if (host === 'panacea-9ke.pages.dev' || host.endsWith('.panacea-9ke.pages.dev')) {
+      window.location.assign('https://studypanacea.com/study');
+      return;
+    }
     setAuth({
       mode,
       opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
