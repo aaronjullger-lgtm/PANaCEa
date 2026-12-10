@@ -82,7 +82,7 @@ function Narrative({ index }: { index: number }) {
       'Adaptive review',
       'A correct answer',
       'has a history.',
-      'You reached the right answer. The time you took, together with the choices you changed, can help PANaCEa estimate how secure that recall was.',
+      'In this example, a learner answers correctly. Their response time and answer changes help PANaCEa estimate how secure that recall may be.',
     ],
     [
       'Your study prescription',
@@ -156,8 +156,8 @@ function Evidence({ index }: { index: number }) {
             </div>
           </dl>
           <p>
-            Taking longer than your usual pace and changing answers may suggest uncertain recall. A
-            fresh case tomorrow is one possible next review.
+            This learner took longer than usual and changed answers twice, suggesting recall may be
+            uncertain. A fresh case tomorrow is one possible next review.
           </p>
         </div>
       </div>
