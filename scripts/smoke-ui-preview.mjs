@@ -11,72 +11,202 @@ const host = process.env.PANACEA_SMOKE_HOST ?? '127.0.0.1';
 const baseUrl = `http://${host}:${port}`;
 const viteCliPath = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
 
+// Independent answer keys catch mismatches between the public story and the quiz.
+const answerKeys = {
+  'AV dissociation': ['Complete AV block', 'Junctional escape rhythm'],
+  'Iron stores': ['Low ferritin', 'High binding capacity, low transferrin saturation'],
+  'Thyroid feedback': ['Thyroid gland', 'The pituitary provides too little TSH stimulation'],
+  'Bicarbonate loss': [
+    'Normal-gap metabolic acidosis',
+    'Loss of bicarbonate-rich intestinal fluid',
+  ],
+};
+
+const landingHeading = /PANCE prep by clinical concept/i;
+const activeCard = '.pc-evidence-layer[aria-hidden="false"]';
+
+async function checkPractice(page, name, storyQuestions) {
+  const opener = page.getByRole('button', { name: 'Try a practice case', exact: true }).first();
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  for (const [index, answer] of answerKeys[name].entries()) {
+    await dialog.getByRole('group', { name: storyQuestions[index], exact: true }).waitFor();
+    const correct = dialog.getByRole('radio', { name: answer, exact: true });
+    await correct.waitFor();
+    if (index === 0) {
+      await correct.check();
+    } else {
+      const first = dialog.getByRole('radio').first();
+      const choice =
+        (await first.inputValue()) === answer ? dialog.getByRole('radio').nth(1) : first;
+      await choice.check();
+    }
+    await dialog.getByRole('button', { name: 'Check answer' }).click();
+    const expected = (index === 0 ? 'Correct. ' : 'The best answer is ') + answer + '.';
+    await dialog.getByRole('status').getByText(expected, { exact: true }).waitFor();
+    const explanation = await dialog.getByRole('status').locator('p').innerText();
+    if (explanation.length < 20) throw new Error('Missing answer explanation');
+    await dialog
+      .getByRole('button', { name: index === 0 ? 'Try the next case' : 'See the connection' })
+      .click();
+  }
+  await dialog.getByRole('heading', { name, exact: true }).waitFor();
+  await dialog.getByText(/missed question/i).waitFor();
+  await dialog.locator('.pc-practice-source a[href^="https://"]').waitFor();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  if (!(await opener.evaluate((node) => node === document.activeElement))) {
+    throw new Error('Focus did not return to the practice button');
+  }
+}
+
+async function checkDesktopWalkthrough(page) {
+  const chapters = page.getByRole('navigation', { name: 'Story chapters' });
+  const card = page.locator(activeCard);
+  const seen = new Set();
+  for (let i = 0; i < Object.keys(answerKeys).length; i++) {
+    const name = (await page.locator('.pc-desktop-art .pcs-plaque-name').innerText()).trim();
+    if (!Object.hasOwn(answerKeys, name) || seen.has(name))
+      throw new Error('Unexpected case rotation: ' + name);
+    seen.add(name);
+    const plaque = page.getByRole('group', { name: 'Clinical concept: ' + name, exact: true });
+    const original = await plaque.elementHandle();
+    const questions = [await card.locator('.pc-question').innerText()];
+    try {
+      for (const chapter of ['Second case', 'Review timing', 'Study queue', 'First case']) {
+        const control = chapters.getByRole('button', { name: new RegExp(chapter, 'i') });
+        await control.click();
+        await chapters
+          .getByRole('button', { name: new RegExp(chapter, 'i'), current: 'step' })
+          .waitFor();
+        if (chapter === 'Second case') {
+          questions.push(await card.locator('.pc-question').innerText());
+          if (questions[0] === questions[1])
+            throw new Error('The second case reused the first question');
+        } else if (chapter === 'Review timing') {
+          await card.getByText('Example learner', { exact: true }).waitFor();
+          await card.getByText('Response time', { exact: true }).waitFor();
+        } else if (chapter === 'Study queue') {
+          await card.getByText('Example queue', { exact: true }).waitFor();
+          const queueConcept = await card.locator('strong').innerText();
+          if (!queueConcept.endsWith(' / ' + name))
+            throw new Error('Queue lost the selected concept');
+        } else {
+          await card.getByText(questions[0], { exact: true }).waitFor();
+        }
+        if (!(await plaque.evaluate((node, first) => node === first, original))) {
+          throw new Error('Concept element was replaced at ' + chapter);
+        }
+      }
+      await checkPractice(page, name, questions);
+    } finally {
+      await original.dispose();
+    }
+    if (seen.size < Object.keys(answerKeys).length) {
+      await card.getByRole('button', { name: 'Shuffle case' }).click();
+      await plaque.waitFor({ state: 'detached' });
+    } else {
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.locator('.pc-desktop-art .pcs-plaque-name').waitFor();
+      if ((await page.locator('.pc-desktop-art .pcs-plaque-name').innerText()) === name) {
+        throw new Error('Reload immediately repeated the previous topic');
+      }
+    }
+  }
+}
+
+async function checkReferences(page) {
+  for (const [section, href] of [
+    ['Study tools', '#pc-product'],
+    ['Learning science', '#pc-science'],
+  ]) {
+    const link = page
+      .getByRole('navigation', { name: 'Primary' })
+      .getByRole('link', { name: section, exact: true });
+    if ((await link.getAttribute('href')) !== href)
+      throw new Error('Broken destination: ' + section);
+    await link.click();
+    await page.waitForFunction((hash) => location.hash === hash, href);
+    await page.locator(href).getByRole('heading').first().waitFor();
+  }
+  for (const url of [
+    'https://pubmed.ncbi.nlm.nih.gov/16719566/',
+    'https://link.springer.com/article/10.1007/s10459-023-10274-3',
+  ]) {
+    await page
+      .locator('#pc-science')
+      .locator('a[href="' + url + '"]')
+      .waitFor();
+  }
+}
+
+async function checkMobileFlow(page, reducedMotion) {
+  const story = page.locator('#pc-story');
+  const first = story.locator('#first-case');
+  const last = story.locator('#review-queue');
+  const questions = [
+    await first.locator('.pc-question').innerText(),
+    await story.locator('#next-case .pc-question').innerText(),
+  ];
+  const plaqueName = (await story.locator('.pcs-plaque-name').first().innerText()).trim();
+  if (!Object.hasOwn(answerKeys, plaqueName)) throw new Error('Unknown concept on mobile');
+  await story.locator('#review-timing').getByText('Example learner', { exact: true }).waitFor();
+  if (!(await last.locator('.pc-file-body strong').innerText()).endsWith(' / ' + plaqueName)) {
+    throw new Error('Queue and opening concept differ on mobile');
+  }
+  if (reducedMotion) {
+    for (let i = 0; i < 4; i++) {
+      const frame = story.locator('[data-flow-chapter="' + i + '"]');
+      await frame
+        .locator('[data-story-stage="' + i + '"]')
+        .getByRole('group', { name: 'Clinical concept: ' + plaqueName })
+        .waitFor();
+    }
+    if (await story.locator('.pc-mobile-art').count())
+      throw new Error('Sticky mobile animation present in reduced motion');
+  } else {
+    const stage = story.locator('.pc-mobile-art .pcs-stage');
+    await page.locator('#pc-product').scrollIntoViewIfNeeded();
+    await story.locator('.pc-mobile-art [data-story-stage="3"]').waitFor();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await story.locator('.pc-mobile-art [data-story-stage="0"]').waitFor();
+    await stage.getByRole('group', { name: 'Clinical concept: ' + plaqueName }).waitFor();
+  }
+  await checkPractice(page, plaqueName, questions);
+}
+
 const routes = [
   {
     name: 'landing-desktop',
     path: '/',
     viewport: { width: 1440, height: 1100 },
-    heading: /The question\s*changes\.\s*The concept stays\./i,
-    forbidModelRequests: true,
-    assertions: [
-      { description: 'opening ECG case', text: /Which rhythm explains the syncope/i },
-      { description: 'public product entry', selector: '#pc-product' },
-      {
-        description: 'same concept travels through the second case, review timing, queue, and back',
-        async check(page) {
-          const chapters = page.getByRole('navigation', { name: 'Story chapters' });
-          const concept = page.getByRole('group', { name: 'Clinical concept: AV dissociation' });
-          const firstPlaque = await concept.elementHandle({ timeout: 5000 });
-          try {
-            for (const [chapter, expected] of [
-              ['A different case', /What keeps the ventricles beating/i],
-              ['Review timing', /A fresh case tomorrow is one possible next review/i],
-              ['Your queue', /Tomorrow, look for the relationship/i],
-              ['The first case', /Which rhythm explains the syncope/i],
-            ]) {
-              await chapters.getByRole('button', { name: new RegExp(chapter, 'i') }).click();
-              const visibleCase = page.locator('.pc-evidence-layer[aria-hidden="false"]');
-              await visibleCase.getByText(expected).waitFor({ timeout: 5000 });
-              const retained = await concept.evaluate((node, original) => node === original, firstPlaque);
-              if (!retained) throw new Error(`Concept element was replaced at "${chapter}"`);
-            }
-          } finally {
-            await firstPlaque.dispose();
-          }
-        },
-      },
-    ],
-  },
-  {
-    name: 'landing-mobile-reduced-motion',
-    path: '/',
-    viewport: { width: 390, height: 844 },
-    reducedMotion: 'reduce',
-    heading: /The question\s*changes\.\s*The concept stays\./i,
+    heading: landingHeading,
     forbidModelRequests: true,
     checkHorizontalOverflow: true,
     assertions: [
-      { description: 'first case in document flow', selector: '#first-case[data-flow-chapter="0"]' },
-      { description: 'second case in document flow', selector: '#next-case[data-flow-chapter="1"]' },
-      { description: 'illustrative review evidence', text: /Illustrative example/i },
-      { description: 'learner review queue', text: /Tomorrow, look for the relationship/i },
       {
-        description: 'anonymous practice is keyboard accessible',
-        async check(page) {
-          const opener = page.getByRole('button', { name: /Try a practice case/i }).first();
-          await opener.focus();
-          await page.keyboard.press('Enter');
-          const dialog = page.getByRole('dialog', { name: 'A faint at breakfast' });
-          await dialog.getByRole('radio', { name: 'Complete AV block' }).waitFor({ timeout: 5000 });
-          await page.keyboard.press('Escape');
-          await dialog.waitFor({ state: 'hidden', timeout: 5000 });
-          if (!(await opener.evaluate((node) => node === document.activeElement))) {
-            throw new Error('Focus did not return to the practice button');
-          }
-        },
+        description: 'four clinical pairs, persistent concept, answer feedback, and return visit',
+        check: checkDesktopWalkthrough,
       },
+      { description: 'study tools and learning science links', check: checkReferences },
     ],
   },
+  ...['no-preference', 'reduce'].map((motion) => ({
+    name: motion === 'reduce' ? 'landing-mobile-reduced-motion' : 'landing-mobile',
+    path: '/',
+    viewport: { width: 390, height: 844 },
+    reducedMotion: motion,
+    heading: landingHeading,
+    forbidModelRequests: true,
+    checkHorizontalOverflow: true,
+    assertions: [
+      {
+        description: 'mobile walkthrough, case continuity, and keyboard practice',
+        check: (page) => checkMobileFlow(page, motion === 'reduce'),
+      },
+    ],
+  })),
   {
     name: 'protected-study-route',
     path: '/study',
@@ -224,12 +354,16 @@ async function stopPreview() {
 
 try {
   await waitForPreview(baseUrl);
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({
+    headless: true,
+    channel: process.env.PANACEA_SMOKE_BROWSER_CHANNEL,
+  });
 
   const results = [];
 
   for (const route of routes) {
     const page = await browser.newPage({ viewport: route.viewport });
+    page.setDefaultTimeout(6000);
     const pageErrors = [];
     const consoleErrors = [];
     const failedResponses = [];
