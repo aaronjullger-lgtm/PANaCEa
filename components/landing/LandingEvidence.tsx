@@ -6,6 +6,93 @@ type LandingEvidenceProps = {
   onTry: () => void;
 };
 
+const patients = [
+  {
+    age: 34,
+    complaint: 'Getting winded on the stairs',
+    history: '“I used to take two flights without stopping. Lately I need a break halfway up.”',
+    detail: 'It came on gradually. Her periods have been much heavier over the last few months.',
+    reasoning:
+      'Breathlessness with exertion has several possible causes. The bleeding history raises iron-deficiency anemia on the differential. A blood count and ferritin would help test that hypothesis.',
+    reference: 'https://www.nhlbi.nih.gov/health/anemia/iron-deficiency-anemia',
+  },
+  {
+    age: 67,
+    complaint: 'Waking up short of breath',
+    history: '“I wake up short of breath and end up sitting in the recliner.”',
+    detail: 'Sitting up helps. Over the same week, both ankles have started to swell.',
+    reasoning:
+      'Nighttime breathlessness can occur with several conditions, including asthma. Here, difficulty lying flat and swelling in both ankles make fluid congestion from heart failure an important possibility.',
+    reference: 'https://www.nhlbi.nih.gov/health/heart-failure/symptoms',
+  },
+  {
+    age: 26,
+    complaint: 'Struggling to finish a run',
+    history:
+      '“Some days I finish my usual route fine. Yesterday I had to stop to catch my breath.”',
+    detail:
+      'Cold outdoor runs bring on a cough and wheeze. Between episodes, breathing feels normal.',
+    reasoning:
+      'Exertion alone could fit anemia or a heart condition. Episodic wheeze with cold air shifts attention toward variable airway narrowing. Spirometry before and after a bronchodilator can help assess for asthma.',
+    reference: 'https://www.nhlbi.nih.gov/health/asthma/diagnosis',
+  },
+];
+
+function MixedSessionExample() {
+  const [selected, setSelected] = useState(0);
+  const patient = patients[selected]!;
+  const historyId = useId();
+
+  return (
+    <div className="pe-frame pe-mixed">
+      <div className="pe-mixed-intro">
+        <p className="pe-overline">Main practice</p>
+        <h2 id="pe-mixed-title">Three patients. One complaint.</h2>
+        <p>
+          On shift, a handoff might begin with “short of breath.” Main practice mixes cases across
+          the PANCE blueprint so you can work out which findings matter. Choose a patient and
+          consider what moves up your differential.
+        </p>
+      </div>
+      <div className="pe-queue">
+        <div className="pe-queue-list" role="group" aria-label="Example patient queue">
+          <h3>Patient queue</h3>
+          {patients.map((item, index) => (
+            <button
+              type="button"
+              key={item.complaint}
+              aria-pressed={selected === index}
+              aria-controls={historyId}
+              onClick={() => setSelected(index)}
+            >
+              <span className="pe-queue-position" aria-hidden="true">
+                0{index + 1}
+              </span>
+              <span>
+                <small>Age {item.age}</small>
+                <strong>{item.complaint}</strong>
+              </span>
+              <span className="pe-queue-caret" aria-hidden="true">
+                ›
+              </span>
+            </button>
+          ))}
+        </div>
+        <div id={historyId} className="pe-patient" aria-live="polite">
+          <p className="pe-overline">Patient history · Age {patient.age}</p>
+          <blockquote>{patient.history}</blockquote>
+          <p>{patient.detail}</p>
+          <details key={selected} className="pe-reasoning">
+            <summary>Compare the possibilities</summary>
+            <p>{patient.reasoning}</p>
+            <a href={patient.reference}>Clinical reference · NHLBI</a>
+          </details>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const modes = [
   { id: 'core', label: 'Core practice', scope: 'Organ systems weighted by the PANCE blueprint' },
   { id: 'system', label: 'System drill', scope: 'One organ system, across several conditions' },
@@ -43,10 +130,15 @@ function SessionExplorer() {
   }
 
   return (
-    <section id="pc-product" className="pe-method" aria-labelledby="pc-method-title">
+    <section id="pc-product" className="pe-method" aria-labelledby="pe-mixed-title">
+      <MixedSessionExample />
       <div className="pe-frame pe-method-inner">
         <div className="pe-method-controls">
           <h2 id="pc-method-title">Choose a study session</h2>
+          <p className="pe-mode-intro">
+            As concepts come due, Main mixes those reviews with new cases. Choose a system or
+            condition when you want focused practice.
+          </p>
           <fieldset className="pe-modes">
             <legend className="pc-sr">Practice mode</legend>
             {modes.map((item) => (
@@ -166,6 +258,22 @@ function ResearchFinding() {
               Read the spacing research · Cepeda et al., 2006
             </a>
           </details>
+          <details className="pe-spacing">
+            <summary>What does mixing cases help you practice?</summary>
+            <p>
+              In an ECG study, medical students who practiced different diagnoses together averaged
+              46% accuracy on new tracings. Those who practiced each diagnosis in its own block
+              averaged 30%. A chest X-ray study found similar accuracy with both approaches.
+            </p>
+            <div className="pe-study-links">
+              <a href="https://pubmed.ncbi.nlm.nih.gov/12652166/">
+                ECG study · Hatala et al., 2003
+              </a>
+              <a href="https://pubmed.ncbi.nlm.nih.gov/27072443/">
+                Chest X-ray study · Shah et al., 2016
+              </a>
+            </div>
+          </details>
         </div>
         <figure className="pe-plot" aria-labelledby="pe-plot-caption">
           <div className="pe-plot-graphic" aria-hidden="true">
@@ -211,6 +319,32 @@ export function LandingEvidence({ onSignUp, onTry }: LandingEvidenceProps) {
     <>
       <SessionExplorer />
       <ResearchFinding />
+      <section id="pc-clinical-training" className="pe-roadmap" aria-labelledby="pe-roadmap-title">
+        <div className="pe-frame pe-roadmap-inner">
+          <h2 id="pe-roadmap-title">Planned practice formats</h2>
+          <p className="pe-mode-intro">
+            We’re building PANaCEa so PA students can follow a patient from the first question
+            through the workup and explain what they would do next.
+          </p>
+          <dl>
+            <div>
+              <dt>Live OSCE encounters</dt>
+              <dd>
+                Interview a simulated patient, explain your next step, and get feedback on the
+                encounter.
+              </dd>
+            </div>
+            <div>
+              <dt>Imaging mini-games</dt>
+              <dd>Read an image and identify the finding that matters for the case.</dd>
+            </div>
+            <div>
+              <dt>Diagnostic-testing mini-games</dt>
+              <dd>Choose a test and decide how its result changes your differential.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
       <section className="pc-study-start" aria-labelledby="pc-study-start-title">
         <div className="pe-frame pe-study-start-inner">
           <div>

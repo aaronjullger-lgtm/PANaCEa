@@ -21,15 +21,15 @@ function phase(progress: number, start: number, end: number) {
 
 const panelNames: Record<Topic, string> = {
   'av-dissociation': 'Rhythm strip',
-  'iron-deficiency': 'Serum ferritin',
-  'thyroid-feedback': 'Thyroid panel',
+  'iron-deficiency': 'Laboratory report',
+  'thyroid-feedback': 'Laboratory report',
   'bicarbonate-loss': 'Serum chemistry',
 };
 
 const resultDescriptions: Record<Topic, readonly [string, string]> = {
   'av-dissociation': [
-    'Independent atrial and ventricular rhythms. P waves 82 per minute, wide QRS complexes 32 per minute.',
-    'Independent atrial and ventricular rhythms. P waves 78 per minute, narrow QRS complexes 44 per minute.',
+    'Regular P waves at 82 per minute. Wide QRS complexes at 32 per minute with no fixed P-to-QRS interval.',
+    'Regular P waves at 78 per minute. Narrow QRS complexes at 44 per minute with no fixed P-to-QRS interval.',
   ],
   'iron-deficiency': [
     'Hemoglobin 9.8 g/dL, MCV 72 fL, ferritin 6 ng/mL. Ferritin reference range 15 to 150 ng/mL.',
@@ -198,11 +198,13 @@ function EvidenceSlip({
   concept,
   index,
   progress,
+  showFinding,
   grid,
 }: {
   concept: LandingConcept;
   index: PairIndex;
   progress: number;
+  showFinding: boolean;
   grid: string;
 }) {
   const align = phase(progress, 0, 1);
@@ -260,7 +262,12 @@ function EvidenceSlip({
           </text>
         )}
         <g transform={`translate(0 ${extraHeight})`}>
-          <rect {...findingArea[concept.id]} rx="5" className="pcs-finding-area" opacity={align} />
+          <rect
+            {...findingArea[concept.id]}
+            rx="5"
+            className="pcs-finding-area"
+            opacity={showFinding ? align : 0}
+          />
           <TestPanel topic={concept.id} index={index} />
         </g>
       </g>
@@ -294,15 +301,22 @@ export function ConceptStage({ concept, progress, stage, answerState }: ConceptS
   const y = mix(mix(274 + (1 - align) * 20, 140, schedule), 171, queue);
   const titleY = mix(57, 55, schedule);
   const descriptorOpacity = (1 - schedule) * finding;
-  const caseFrame = `${concept.system} / Clinical evidence`;
+  // Browsing to the second unanswered case should preserve the clinical decision.
+  // The final two chapters are the worked explanation, including for readers who skip ahead.
+  const showConcept = stage > 1 || (stage === 1 && answerState !== undefined);
 
   return (
-    <div className="pcs-stage" data-story-stage={stage} data-concept={concept.id}>
+    <div
+      className="pcs-stage"
+      data-story-stage={stage}
+      data-concept={concept.id}
+      data-revealed={showConcept}
+    >
       <svg
         className="pcs-canvas"
         viewBox="0 0 640 400"
         role="group"
-        aria-label={`${concept.system} case walkthrough`}
+        aria-label="Patient case walkthrough"
       >
         <defs>
           <pattern id={`${id}-grid`} width="13" height="13" patternUnits="userSpaceOnUse">
@@ -323,19 +337,31 @@ export function ConceptStage({ concept, progress, stage, answerState }: ConceptS
         <g
           opacity={evidenceOpacity}
           role="group"
-          aria-label={`Clinical evidence: ${concept.system}`}
+          aria-label="Clinical evidence: patient results"
           aria-hidden={stage > 1}
         >
           <text x="39" y="33" className="pcs-eyebrow" opacity={1 - phase(p, 0.04, 0.3)}>
-            {caseFrame}
+            Patient results
           </text>
           <path
             d="M60 70H40v172h20m-20-55v125h23"
             className="pcs-connector"
             opacity={phase(p, 0.5, 0.97)}
           />
-          <EvidenceSlip concept={concept} index={1} progress={p} grid={`${id}-grid`} />
-          <EvidenceSlip concept={concept} index={0} progress={p} grid={`${id}-grid`} />
+          <EvidenceSlip
+            concept={concept}
+            index={1}
+            progress={p}
+            showFinding={showConcept}
+            grid={`${id}-grid`}
+          />
+          <EvidenceSlip
+            concept={concept}
+            index={0}
+            progress={p}
+            showFinding={showConcept}
+            grid={`${id}-grid`}
+          />
         </g>
 
         <g
@@ -391,7 +417,9 @@ export function ConceptStage({ concept, progress, stage, answerState }: ConceptS
           transform={`translate(${x} ${y})`}
           opacity={finding}
           role="group"
-          aria-label={`Clinical concept: ${concept.name}`}
+          aria-label={
+            showConcept ? `Clinical concept: ${concept.name}` : 'Findings across two patients'
+          }
           aria-hidden={stage === 0}
         >
           <rect
@@ -404,13 +432,24 @@ export function ConceptStage({ concept, progress, stage, answerState }: ConceptS
           <rect width={w} height={h} rx="13" fill={`url(#${id}-token)`} />
           <rect x="2" y="2" width={w - 4} height={h - 4} rx="12" className="pcs-token-rule" />
           <g transform="translate(15 17) scale(0.9)" className="pcs-symbol">
-            {glyphs[concept.id]}
+            {showConcept ? (
+              glyphs[concept.id]
+            ) : (
+              <>
+                <rect x="6" y="7" width="31" height="24" rx="3" />
+                <path d="M18 33v6h30V18h-8M12 15h15m-15 6h10" />
+              </>
+            )}
           </g>
           <text x="82" y="26" className="pcs-token-kicker">
-            {stage < 2 ? 'Shared finding' : timing}
+            {stage < 2
+              ? showConcept
+                ? `${concept.system} / Shared finding`
+                : 'Second patient'
+              : timing}
           </text>
           <text x="81" y={titleY} className="pcs-token-title">
-            {concept.name}
+            {showConcept ? concept.name : 'Compare the findings'}
           </text>
           <text
             x="82"
@@ -419,7 +458,7 @@ export function ConceptStage({ concept, progress, stage, answerState }: ConceptS
             className="pcs-token-caption"
             aria-hidden={stage > 1}
           >
-            {concept.caption}
+            {showConcept ? concept.caption : 'Read the second report and choose an answer.'}
           </text>
           <path d={`M${w - 50} 44h23m-8-8 8 8-8 8`} opacity={queue} className="pcs-row-arrow" />
         </g>

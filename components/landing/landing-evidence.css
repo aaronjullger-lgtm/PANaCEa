@@ -1,5 +1,6 @@
 .pe-method,
-.pe-science {
+.pe-science,
+.pe-roadmap {
   scroll-margin-top: var(--mast);
 }
 .pe-frame {
@@ -26,6 +27,138 @@
   font: 400 clamp(35px, 4.1vw, 61px)/1.03 var(--serif);
   letter-spacing: -0.047em;
   text-wrap: balance;
+}
+.pe-mixed {
+  padding-block-end: 0;
+}
+.pe-mixed-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  align-items: end;
+  column-gap: clamp(24px, 6vw, 84px);
+}
+.pe-overline {
+  margin: 0 0 8px;
+  color: #665476;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.035em;
+}
+.pe-mixed-intro > .pe-overline {
+  grid-column: 1 / -1;
+}
+.pe-mixed-intro > p:last-child,
+.pe-mode-intro {
+  margin: 0;
+  color: #514c5c;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.pe-queue {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  margin-block-start: 25px;
+  border: 1px solid #c9c3d0;
+  border-radius: 15px;
+  background: #fff;
+}
+.pe-queue-list,
+.pe-patient {
+  min-width: 0;
+  padding: clamp(18px, 3.2vw, 43px);
+}
+.pe-queue-list {
+  border-inline-end: 1px solid #d9d5de;
+}
+.pe-queue-list h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.pe-queue-list button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-block-start-color: #e3dfe6;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+}
+.pe-queue-list button:hover {
+  background: #f4f1f5;
+}
+.pe-queue-list button[aria-pressed='true'] {
+  border-color: #ada2b8;
+  border-radius: 7px;
+  background: #eee9f2;
+}
+.pe-queue-position,
+.pe-queue-list small {
+  color: #665e70;
+  font-size: 12px;
+}
+.pe-queue-position {
+  font-variant-numeric: tabular-nums;
+}
+.pe-queue-list small,
+.pe-queue-list strong {
+  display: block;
+  line-height: 1.35;
+}
+.pe-queue-list strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pe-queue-caret {
+  color: #695775;
+  font-size: 21px;
+}
+.pe-patient {
+  background: #f3eff4;
+  border-radius: 0 14px 14px 0;
+}
+.pe-patient blockquote {
+  margin: 0;
+  color: #31273b;
+  font: 400 clamp(24px, 2.4vw, 34px)/1.14 var(--serif);
+  letter-spacing: -0.025em;
+  text-wrap: pretty;
+}
+.pe-patient > p:nth-last-child(2),
+.pe-reasoning p {
+  margin: 13px 0 0;
+  color: #494252;
+  line-height: 1.5;
+}
+.pe-reasoning {
+  margin-block-start: 17px;
+  border-block-start: 1px solid #cfc7d5;
+  font-size: 14px;
+}
+.pe-reasoning summary {
+  width: fit-content;
+  padding-block: 10px;
+  color: #49315e;
+  font-weight: 650;
+  cursor: pointer;
+}
+.pe-reasoning p {
+  margin-block-start: 0;
+}
+.pc-page .pe-reasoning a {
+  display: inline-block;
+  margin-block-start: 7px;
+  color: #49315e;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pe-mode-intro {
+  margin-block-start: 15px;
 }
 .pe-modes {
   display: grid;
@@ -261,6 +394,15 @@
   font-size: 14px;
   line-height: 1.5;
 }
+.pe-spacing + .pe-spacing {
+  margin-block-start: 0;
+  border-block-start: 0;
+}
+.pe-study-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
 .pc-page .pe-science a {
   display: inline-block;
   margin-top: 8px;
@@ -349,6 +491,38 @@
 .pc-study-start p {
   color: #514c5c;
 }
+.pe-roadmap {
+  background: #eeebf1;
+}
+.pe-roadmap-inner {
+  padding-block: clamp(30px, 4vw, 54px);
+}
+.pe-roadmap-inner h2 {
+  font-size: clamp(28px, 3.2vw, 43px);
+}
+.pe-roadmap .pe-mode-intro {
+  max-width: 68ch;
+}
+.pe-roadmap dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(18px, 4vw, 55px);
+  margin: 22px 0 0;
+}
+.pe-roadmap dl div {
+  padding-block-start: 10px;
+  border-block-start: 1px solid #bfb7c8;
+}
+.pe-roadmap dt {
+  font-size: 16px;
+  font-weight: 650;
+}
+.pe-roadmap dd {
+  margin: 4px 0 0;
+  color: #554d5f;
+  font-size: 14px;
+  line-height: 1.5;
+}
 @media (max-width: 780px) {
   .pe-frame {
     padding-inline: max(20px, 5vw);
@@ -358,6 +532,24 @@
   .pe-study-start-inner {
     grid-template-columns: 1fr;
     gap: 25px;
+  }
+  .pe-mixed-intro,
+  .pe-queue,
+  .pe-roadmap dl {
+    grid-template-columns: 1fr;
+  }
+  .pe-mixed-intro > p:last-child {
+    margin-block-start: 12px;
+  }
+  .pe-queue-list {
+    border-inline-end: 0;
+    border-block-end: 1px solid #d9d5de;
+  }
+  .pe-patient {
+    border-radius: 0 0 14px 14px;
+  }
+  .pe-roadmap dl {
+    gap: 12px;
   }
   .pe-plot {
     padding: 22px 0 0;

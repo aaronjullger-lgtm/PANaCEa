@@ -12,15 +12,15 @@
   isolation: isolate;
   user-select: none;
 }
-.pcs-stage[data-concept='iron-deficiency'] {
+.pcs-stage[data-revealed='true'][data-concept='iron-deficiency'] {
   --pcs-accent: #906353;
   --pcs-rich: #654747;
 }
-.pcs-stage[data-concept='thyroid-feedback'] {
+.pcs-stage[data-revealed='true'][data-concept='thyroid-feedback'] {
   --pcs-accent: #507d7c;
   --pcs-rich: #385856;
 }
-.pcs-stage[data-concept='bicarbonate-loss'] {
+.pcs-stage[data-revealed='true'][data-concept='bicarbonate-loss'] {
   --pcs-accent: #537aa0;
   --pcs-rich: #374e69;
 }

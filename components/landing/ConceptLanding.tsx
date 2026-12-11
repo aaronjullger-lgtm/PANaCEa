@@ -220,6 +220,7 @@ export function ConceptLanding({
             </a>
             <a href="#pc-product">Study tools</a>
             <a href="#pc-science">Learning science</a>
+            <a href="#pc-clinical-training">Clinical training</a>
           </nav>
           <div className="pc-header-actions">
             <button type="button" className="pc-login" onClick={onSignIn}>
@@ -248,6 +249,9 @@ export function ConceptLanding({
                 </a>
                 <a href="#pc-science" onClick={closeMenu}>
                   Learning science
+                </a>
+                <a href="#pc-clinical-training" onClick={closeMenu}>
+                  Clinical training
                 </a>
                 <button
                   type="button"

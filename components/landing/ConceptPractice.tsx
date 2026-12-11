@@ -59,7 +59,9 @@ function PracticeSession({
   return (
     <div className="pc-practice-body">
       <div className="pc-practice-top">
-        <span className="pc-practice-kicker">{concept.system} practice</span>
+        <span className="pc-practice-kicker">
+          {checked || !current ? concept.system : 'Patient'} practice
+        </span>
         <button
           className="pc-practice-close"
           type="button"

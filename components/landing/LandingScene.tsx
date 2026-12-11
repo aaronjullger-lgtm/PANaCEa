@@ -13,22 +13,32 @@ type SceneProps = {
 
 export function SceneHeading({ index, concept }: Pick<SceneProps, 'index' | 'concept'>) {
   const question = concept.cases[index];
-  const Heading = index === 0 ? 'h1' : 'h2';
   return (
     <div className="pc-scene-head">
-      <p className="pc-kicker">
-        <span>{index < 2 ? 'PANCE practice' : 'Concept-based review'}</span>
-        <span>{index < 2 ? concept.system : 'FSRS'}</span>
-      </p>
-      {index === 0 && (
-        <p className="pc-opening-promise">
-          Your answers guide when you’ll see the same concept in a new patient.
+      {index === 0 ? (
+        <div className="pc-opening">
+          <p className="pc-kicker">PANCE practice for PA students</p>
+          <h1>What’s worth studying after a long shift?</h1>
+          <p className="pc-opening-promise">
+            Your PANCE blueprint and past answers shape one session of new cases and concepts due
+            for review. Use the time you have to practice decisions you’ll face on rotation.
+          </p>
+          <p className="pc-patient-label">First patient</p>
+        </div>
+      ) : (
+        <p className="pc-kicker">
+          <span>{index === 1 ? 'Second patient' : 'Concept-based review'}</span>
+          <span>{index === 1 ? 'Same reasoning, new case' : 'FSRS'}</span>
         </p>
       )}
-      <Heading tabIndex={-1} data-scene-heading={index}>
+      <h2
+        tabIndex={-1}
+        data-scene-heading={index}
+        className={index === 0 ? 'pc-first-question' : undefined}
+      >
         {question?.question ??
           (index === 2 ? 'When should this come back?' : 'What goes in your next session?')}
-      </Heading>
+      </h2>
       {question && <p className="pc-case-brief">{question.brief}</p>}
     </div>
   );
@@ -64,7 +74,11 @@ function AnswerOptions({ index, concept, answers, onAnswer, go }: SceneProps) {
       >
         {answered && (
           <>
-            <p className="pc-verdict-label">{answer === item.answer ? 'Correct' : 'Best answer'}</p>
+            <p className="pc-verdict-label">
+              {answer === item.answer ? 'Correct' : 'Best answer'}{' '}
+              <span aria-hidden="true"> · </span>
+              <span data-result-system>{concept.system}</span>
+            </p>
             <strong>{item.options[item.answer]}</strong>
             <p>{item.clue}</p>
           </>

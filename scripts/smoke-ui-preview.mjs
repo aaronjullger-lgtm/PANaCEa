@@ -15,23 +15,27 @@ const viteCliPath = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', im
 const cases = {
   'av-dissociation': {
     name: 'AV dissociation',
+    system: 'Cardiology',
     answers: ['Complete AV block', 'Junctional escape rhythm'],
     source:
       'https://www.merckmanuals.com/professional/cardiovascular-disorders/specific-cardiac-arrhythmias/atrioventricular-block',
   },
   'iron-deficiency': {
     name: 'Iron stores',
+    system: 'Hematology',
     answers: ['Iron deficiency', 'High binding capacity, low transferrin saturation'],
     source:
       'https://www.merckmanuals.com/professional/hematology/anemias-caused-by-deficient-erythropoiesis/iron-deficiency-anemia',
   },
   'thyroid-feedback': {
     name: 'Thyroid feedback',
+    system: 'Endocrinology',
     answers: ['Thyroid gland', 'The pituitary provides too little TSH stimulation'],
     source: 'https://www.thyroid.org/thyroid-function-tests/',
   },
   'bicarbonate-loss': {
     name: 'Bicarbonate loss',
+    system: 'Nephrology',
     answers: ['Normal-gap metabolic acidosis', 'Loss of bicarbonate-rich intestinal fluid'],
     source:
       'https://www.msdmanuals.com/professional/nephrology/acid-base-regulation-and-disorders/metabolic-acidosis',
@@ -110,10 +114,60 @@ async function checkPractice(page, visit, inlineCorrect, opener) {
   await dialog.waitFor({ state: 'hidden' });
 }
 
+async function checkMixedPatientQueue(page) {
+  const product = page.locator('#pc-product');
+  const queue = product.getByRole('group', { name: 'Example patient queue' });
+  const examples = [
+    {
+      label: /Getting winded on the stairs/,
+      finding: /heavy|heavier/i,
+      possibility: /iron.deficiency anemia/i,
+      source: 'https://www.nhlbi.nih.gov/health/anemia/iron-deficiency-anemia',
+    },
+    {
+      label: /Waking up short of breath/,
+      finding: /ankles/i,
+      possibility: /heart failure/i,
+      source: 'https://www.nhlbi.nih.gov/health/heart-failure/symptoms',
+    },
+    {
+      label: /Struggling to finish a run/,
+      finding: /wheez/i,
+      possibility: /asthma/i,
+      source: 'https://www.nhlbi.nih.gov/health/asthma/diagnosis',
+    },
+  ];
+  await queue.waitFor();
+  if ((await queue.getByRole('button').count()) !== examples.length)
+    throw new Error('Expected three different patients in the mixed session');
+  for (const { label, finding, possibility, source } of examples) {
+    const patient = queue.getByRole('button', { name: label });
+    await chooseWithKeyboard(page, patient);
+    await queue.getByRole('button', { name: label, pressed: true }).waitFor();
+    if ((await queue.getByRole('button', { pressed: true }).count()) !== 1)
+      throw new Error('The queue selected more than one history');
+    const panelId = await patient.getAttribute('aria-controls');
+    if (!panelId) throw new Error('The selected patient does not identify its history panel');
+    const history = product.locator('[id="' + panelId + '"]');
+    await history.getByText(finding).first().waitFor();
+    const disclosure = history.locator('details');
+    const summary = disclosure.locator('summary').filter({ hasText: 'Compare the possibilities' });
+    await summary.waitFor();
+    if (await disclosure.evaluate((node) => node.open))
+      throw new Error('A new patient arrived with its reasoning already open');
+    if (await history.getByText(possibility).first().isVisible())
+      throw new Error('The mixed-case history gave away its explanation');
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await disclosure.locator('p').filter({ hasText: possibility }).waitFor();
+    await disclosure.locator('a[href="' + source + '"]').waitFor();
+  }
+}
+
 async function checkReferences(page) {
   const product = page.locator('#pc-product');
   const science = page.locator('#pc-science');
-  for (const hash of ['#pc-product', '#pc-science']) {
+  for (const hash of ['#pc-product', '#pc-science', '#pc-clinical-training']) {
     const primary = page.getByRole('navigation', { name: 'Primary', exact: true });
     await primary.locator('a[href="' + hash + '"]').click();
     await page.waitForFunction((hash) => location.hash === hash, hash);
@@ -156,6 +210,24 @@ async function checkReferences(page) {
   await source.waitFor();
   await page.keyboard.press('Enter');
   await source.waitFor({ state: 'hidden' });
+  const interleaving = science
+    .locator('details')
+    .filter({ has: page.getByText('What does mixing cases help you practice?', { exact: true }) });
+  await interleaving.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  for (const paper of ['12652166', '27072443']) {
+    await interleaving
+      .locator('a[href="https://pubmed.ncbi.nlm.nih.gov/' + paper + '/"]')
+      .waitFor();
+  }
+  const roadmap = page.getByRole('region', { name: 'Planned practice formats', exact: true });
+  for (const format of [
+    'Live OSCE encounters',
+    'Imaging mini-games',
+    'Diagnostic-testing mini-games',
+  ]) {
+    await roadmap.getByText(format, { exact: true }).waitFor();
+  }
   const signUp = page.getByRole('button', { name: 'Create an account', exact: true });
   await signUp.focus();
   await page.keyboard.press('Enter');
@@ -166,11 +238,11 @@ async function checkReferences(page) {
   await requireFocus(signUp, 'Signup did not return focus');
 }
 
-const landingHeading = /\?$/;
+const landingHeading = /^What[’']s worth studying after a long shift\?$/i;
 const chapterLabels = ['Case 1', 'Case 2', 'Review timing', 'Study queue'];
 const flowIds = ['first-case', 'next-case', 'review-timing', 'review-queue'];
 
-async function scrollToChapter(page, visit, index) {
+async function scrollToChapter(page, visit, index, expectConcept = index > 0) {
   const story = page.locator('#pc-story');
   await story.evaluate(
     (section, { index, id }) => {
@@ -198,13 +270,16 @@ async function scrollToChapter(page, visit, index) {
     .locator('[data-story-stage="' + index + '"][data-concept="' + visit.id + '"]')
     .first();
   await stage.waitFor();
-  if (index === 0) {
+  if (index < 2) {
     await stage.getByRole('group', { name: /^Clinical evidence:/ }).waitFor();
-  } else {
-    await stage
-      .getByRole('group', { name: 'Clinical concept: ' + visit.name, exact: true })
-      .waitFor();
   }
+  const concept = stage.getByRole('group', {
+    name: 'Clinical concept: ' + visit.name,
+    exact: true,
+  });
+  if (expectConcept) await concept.waitFor();
+  else if (await concept.count())
+    throw new Error('The clinical artwork revealed the concept before an answer');
 }
 
 async function answerInline(page, index, answer, correct) {
@@ -228,7 +303,7 @@ async function answerInline(page, index, answer, correct) {
 
 async function checkInlineVerdict(page, index, answer, correct) {
   const verdict = page.locator('[data-verdict="' + (index - 1) + '"]');
-  await verdict.getByText(correct ? 'Correct' : 'Best answer', { exact: true }).waitFor();
+  await verdict.getByText(correct ? /^Correct\b/ : /^Best answer\b/).waitFor();
   await verdict.getByText(answer, { exact: true }).waitFor();
   const clue = await verdict.locator('p').last().innerText();
   if (clue.trim().length < 20) throw new Error('Missing inline explanation for ' + answer);
@@ -236,11 +311,33 @@ async function checkInlineVerdict(page, index, answer, correct) {
 
 async function checkVisit(page, visit, inlineCorrect, finishInline) {
   await scrollToChapter(page, visit, 0);
-  const opening = page.getByRole('heading', { level: 1 }).first();
+  await page.getByRole('heading', { level: 1, name: landingHeading }).waitFor();
+  const opening = page
+    .locator('[data-scene-heading="0"]')
+    .and(page.getByRole('heading', { level: 2 }));
+  await opening.waitFor();
   const firstQuestion = (await opening.innerText()).trim();
   if (!firstQuestion.endsWith('?')) throw new Error('The opening is missing its clinical question');
-  await answerInline(page, 1, visit.answers[0], inlineCorrect);
   const opener = page.getByRole('button', { name: 'Try a sample case', exact: true });
+  const scene = page.locator('.pc-scene-head').filter({ has: opening });
+  if ((await scene.innerText()).includes(visit.system))
+    throw new Error('The unanswered case is labeled with its specialty');
+  if (await page.locator('[data-verdict="0"] [data-result-system]').isVisible())
+    throw new Error('The inline feedback revealed the specialty before the first answer');
+  await opener.click();
+  const freshDialog = page.getByRole('dialog');
+  await freshDialog.getByText('Patient practice', { exact: true }).waitFor();
+  if ((await freshDialog.innerText()).includes(visit.system))
+    throw new Error('The fresh practice dialog revealed the specialty');
+  await page.keyboard.press('Escape');
+  await freshDialog.waitFor({ state: 'hidden' });
+  await scrollToChapter(page, visit, 1, false);
+  await scrollToChapter(page, visit, 0);
+  await answerInline(page, 1, visit.answers[0], inlineCorrect);
+  await page
+    .locator('[data-verdict="0"] [data-result-system]')
+    .filter({ hasText: visit.system })
+    .waitFor();
   if (finishInline) {
     await scrollToChapter(page, visit, 1);
     await answerInline(page, 2, visit.answers[1], !inlineCorrect);
@@ -321,8 +418,9 @@ async function checkMobileFlow(page, reducedMotion) {
   await menu.focus();
   await page.keyboard.press('Enter');
   const nav = page.getByRole('navigation', { name: 'Mobile navigation' });
-  await nav.locator('a[href="#pc-product"]').click();
-  await page.waitForFunction(() => location.hash === '#pc-product');
+  await nav.locator('a[href="#pc-clinical-training"]').click();
+  await page.waitForFunction(() => location.hash === '#pc-clinical-training');
+  await page.getByRole('region', { name: 'Planned practice formats' }).waitFor();
   await nav.waitFor({ state: 'hidden' });
 }
 
@@ -340,6 +438,10 @@ const routes = [
         check: checkDesktopWalkthrough,
       },
       { description: 'study tools and learning science links', check: checkReferences },
+      {
+        description: 'three mixed patient histories and their clinical reasoning',
+        check: checkMixedPatientQueue,
+      },
     ],
   },
   ...['no-preference', 'reduce'].map((motion) => ({
@@ -354,6 +456,10 @@ const routes = [
       {
         description: 'mobile walkthrough, case continuity, and keyboard practice',
         check: (page) => checkMobileFlow(page, motion === 'reduce'),
+      },
+      {
+        description: 'three mixed patient histories and their clinical reasoning',
+        check: checkMixedPatientQueue,
       },
     ],
   })),
