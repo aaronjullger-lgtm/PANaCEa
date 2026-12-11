@@ -1,11 +1,13 @@
 # APP_FUNCTIONALITY_PLAN.md
 
+> **May 2026 record.** The priorities and verification results below belong to that integration period. Use the [December repository review](docs/audits/2026-12-11-state.md) for the later revision and the [product vision](docs/product/VISION.md) for learner-facing priorities.
+
 > Quick-reference recovery plan, known blockers, verification history, current task, and next best step.
 > Created 2026-05-22 — referenced by 5+ agent skills. Update after setup, build, runtime, auth, API, test, or workflow changes.
 >
 > **For the full detailed plan (core user flows, route registry, API map, dependency audit, setup verification), see [`docs/plans/APP_FUNCTIONALITY_PLAN.md`](docs/plans/APP_FUNCTIONALITY_PLAN.md).**
 
-## Status
+## May status
 
 **Phase:** Active development — post-integration hardening
 **Last session:** 2026-05 Integration Session
@@ -115,4 +117,4 @@ Resolve with: `npx prisma migrate resolve --applied <dir>`
 
 ## Next Best Step
 
-**Audit and fix `UPDATED_PRODUCTION_READINESS_SCORECARD.md` and `NEXT_IMPLEMENTATION_PLAN.md`** — both are referenced by CLAUDE.md but don't exist. These are the primary status documents agents consult when picking up work.
+The requested [scorecard](UPDATED_PRODUCTION_READINESS_SCORECARD.md) and [implementation plan](NEXT_IMPLEMENTATION_PLAN.md) are present as May 2026 records. See the [December review](docs/audits/2026-12-11-state.md) before carrying a task forward.

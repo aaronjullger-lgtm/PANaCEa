@@ -1,5 +1,7 @@
 # PANaCEa Next Implementation Plan
 
+> **Prior implementation plan.** This document retains the assumptions and sequence of its original work. Read the [product vision](../product/VISION.md) and [December repository review](../audits/2026-12-11-state.md) for current direction and evidence.
+
 Status: integration plan refreshed 2026-05-05 12:03 EDT.
 
 ## Executive Summary

@@ -1,6 +1,6 @@
 # Deployment Checklist
 
-Last updated: 2026-04-26
+Use this checklist for a Cloudflare Pages release. The [CI checks](docs/CI-GATES.md), [deployment workflow](.github/workflows/deploy.yml), and [repository review](docs/audits/2026-12-11-state.md) distinguish configured steps from verification results.
 
 Target: Cloudflare Pages with Pages Functions, PostgreSQL/Supabase through Prisma, Clerk auth, Gemini AI, and Cloudflare KV for rate limits/cache. OSCE Durable Object bindings are deferred until OSCE is part of the launch surface and its Worker is deployed separately.
 
@@ -36,6 +36,7 @@ Set these in Cloudflare Pages for Production and Preview unless noted otherwise.
 
 - `RATE_LIMIT_KV`: KV namespace for rate limiting.
 - `CACHE`: KV namespace for API/cache/idempotency storage.
+- [wrangler.toml](wrangler.toml) also declares the Workers AI and D1 bindings. Check each binding for the target environment.
 
 Deferred:
 
@@ -66,7 +67,7 @@ npm run test -- functions/api/study/session-generate.test.ts functions/api/quest
 npx playwright test --config=playwright.production-smoke.config.ts --list
 ```
 
-Do not promote to broad public production while `npm run typecheck:all` fails globally. The deploy-focused core gate `npm run typecheck` is currently green, but the full strict check remains a release-hardening backlog for non-core and legacy surfaces.
+Record the release revision and the actual results. Identify `typecheck:ci`, `typecheck`, and `typecheck:all` separately because they have different scopes.
 
 ## Migration Commands
 
@@ -80,7 +81,7 @@ npx prisma migrate deploy
 
 Before running production migrations:
 
-- Confirm the migration list includes `20260426000002_backend_hardening_indexes`.
+- Review the migration history for the specific release and target database.
 - Confirm no local-only `db push` changes are pending.
 - Take or verify a database backup.
 - Apply migrations before deploying code that depends on new indexes/tables.
@@ -138,17 +139,13 @@ BASE_URL=https://<preview-or-production-host> E2E_REQUIRE_AUTH=1 npm run test:e2
 
 Required smoke env:
 
-- `E2E_CLERK_TEST_EMAIL`
-- `E2E_CLERK_TEST_PASSWORD`
+- `E2E_CLERK_TEST_EMAIL` for a dedicated test user.
+- `CLERK_SECRET_KEY` for the matching test application. The [smoke suite](e2e/production-smoke/core-launch.spec.ts) uses Clerk backend sign-in.
 
 Expected health response:
 
 - HTTP status `200`.
-- `status: "healthy"`.
-- `checks.database.status: "pass"`.
-- `checks.auth.status: "pass"`.
-- `checks.cache.status: "pass"`.
-- `checks.content.status: "pass"`.
+- `status: "ok"` and `checks.functionDeployed.status: "pass"`. The [health handler](functions/api/health.ts) establishes public liveness. Use the authenticated smoke for application and persistence checks.
 
 Manual production smoke after deploy:
 
@@ -186,7 +183,7 @@ Operational rollback:
 
 ## Known Deployment Risks
 
-- Full strict `npm run typecheck:all` fails globally with schema/API drift. The deploy-focused `npm run typecheck` passes for the core launch bundle.
+- Record typecheck results against the candidate release and note any unverified scopes.
 - Production-smoke automation exists, but must be run with Clerk smoke credentials against Wrangler and Cloudflare preview before launch.
 - Legacy exam endpoints reference Prisma models that are not present in the current schema and are disabled by default unless `ENABLE_LEGACY_EXAM_API=true`.
 - OSCE patient encounter endpoints include deterministic mock behavior and are disabled by default unless `ENABLE_OSCE_BETA=true`.

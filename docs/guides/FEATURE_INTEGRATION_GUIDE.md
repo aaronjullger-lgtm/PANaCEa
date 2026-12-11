@@ -265,7 +265,7 @@ const displayModes =
 
 ## 📚 Additional Resources
 
-- [API Documentation](./functions/api/README.md)
-- [Admin CMS Guide](./ADMIN_CMS_IMPLEMENTATION.md)
+- [API Documentation](../api/API_OVERVIEW.md)
+- [Admin CMS Guide](../implementation/ADMIN_CMS_IMPLEMENTATION.md)
 - [Content Generation Guide](./CONTENT_GENERATION_GUIDE.md)
-- [Deployment Checklist](./DEPLOYMENT_CHECKLIST.md)
+- [Deployment Checklist](../../DEPLOYMENT_CHECKLIST.md)

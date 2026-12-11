@@ -1,5 +1,7 @@
 # Production Deployment Checklist
 
+> **Historical procedure.** The commands and checkboxes below document an earlier configuration. Use the [current Pages deployment checklist](../../DEPLOYMENT_CHECKLIST.md) and [private-beta rollback runbook](../ROLLBACK-RUNBOOK.md) when operating this application.
+
 Use this checklist to ensure a smooth deployment to production.
 
 ## Pre-Deployment
@@ -153,7 +155,7 @@ Go to **Settings** → **Environment variables** and add:
 npm run migrate:production
 ```
 
-See [DATABASE_MIGRATION.md](./DATABASE_MIGRATION.md) for details.
+See [Database migration guide](../../deployment/MIGRATION_GUIDE.md) for details.
 
 ### Issue: "Unauthorized" or 401 errors
 
@@ -208,10 +210,10 @@ See [DATABASE_MIGRATION.md](./DATABASE_MIGRATION.md) for details.
 
 ## Resources
 
-- [DATABASE_MIGRATION.md](./DATABASE_MIGRATION.md) - Database setup guide
+- [Database migration guide](../../deployment/MIGRATION_GUIDE.md) - Database setup guide
 - [CLOUDFLARE_DEPLOYMENT.md](./CLOUDFLARE_DEPLOYMENT.md) - Deployment details
-- [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) - Database provider setup
-- [AUTHENTICATION_SETUP.md](./AUTHENTICATION_SETUP.md) - Auth configuration
+- [SUPABASE_SETUP.md](../security/SUPABASE_SETUP.md) - Database provider setup
+- [AUTHENTICATION_SETUP.md](../guides/AUTHENTICATION_SETUP.md) - Auth configuration
 
 ## Getting Help
 

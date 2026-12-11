@@ -1,15 +1,15 @@
 # PANaCEa npm Scripts Reference
 
-Scripts are grouped by domain. Use this when you need to run a one-off task or automation.
+Run `npm run scripts:list` to print the [package manifest](../package.json) command table, or `npm run scripts:list -- audit` to filter it. The entries below describe common groups. See [local development](../LOCAL_DEVELOPMENT.md) for setup.
 
 ## Development
 
 | Script | Description |
 |--------|-------------|
 | `npm run dev` | Start Vite dev server |
-| `npm run dev:server` | Start Express dev server (legacy, local only) |
-| `npm run dev:all` | Run Vite + Express concurrently |
-| `npm run dev:wrangler` | Run Vite with Wrangler Pages (Functions + env bindings) |
+| `npm run dev:server` | Legacy Express entry, depends on an untracked route module |
+| `npm run dev:all` | Invokes Vite and the legacy Express entry |
+| `npm run dev:wrangler` | Build the app, then serve Pages Functions and assets with Wrangler |
 | `npm run build` | Production Vite build |
 | `npm run build:server` | Build Express server (legacy) |
 | `npm run preview` | Preview production build |
@@ -125,7 +125,6 @@ Scripts are grouped by domain. Use this when you need to run a one-off task or a
 | Script | Description |
 |--------|-------------|
 | `npm run worker` | Background worker |
-| `npm run schedule` | Schedule jobs |
 | `npm run automation:hourly` | Hourly tasks |
 | `npm run automation:daily` | Daily tasks |
 | `npm run automation:weekly` | Weekly tasks |
@@ -133,7 +132,6 @@ Scripts are grouped by domain. Use this when you need to run a one-off task or a
 | `npm run orchestrate:context-aware` | Context-aware orchestration |
 | `npm run maintenance:weekly` | Weekly maintenance |
 | `npm run maintenance:weekly:dry-run` | Weekly maintenance dry run |
-| `npm run health-check` | Content health checker |
 | `npm run system-health` | System health |
 | `npm run stats:platform` | Platform statistics |
 | `npm run stats:content` | Content statistics |
@@ -174,7 +172,6 @@ Scripts are grouped by domain. Use this when you need to run a one-off task or a
 | `npm run fix:condition-ids` | Fix fake condition IDs |
 | `npm run optimize-params` | Optimize params |
 | `npm run demo:question-improvements` | Demo question improvements |
-| `npm run demo:question-sprint-b` | Demo sprint B |
 | `npm run demo:question-sprint-c` | Demo sprint C |
 | `npm run pdf:batch-process` | Batch process PDFs |
 | `npm run pdf:status` | Check PDF processing status |

@@ -44,7 +44,7 @@ URL for the bad deployment stays accessible for post-mortem.
 
 ```bash
 curl -sS https://studypanacea.com/api/health | jq .
-# Expect { status: "healthy", ... } within 60s of rollback.
+# Check public liveness: status "ok" and checks.functionDeployed.status "pass".
 ```
 
 ---
@@ -92,17 +92,9 @@ backwards — that path has dataloss risk and no tooling support.
 
 ---
 
-## Feature-flag kill switches
+## Feature configuration
 
-Some regressions can be neutralized without rolling back the full deploy.
-
-| Symptom | Kill switch |
-|---|---|
-| AI generation producing bad output | Set `GEMINI_KILLSWITCH=true` in Cloudflare env vars; restart deployment |
-| New drill type crashing | Remove from `config/training-modes.ts` feature list (needs redeploy — not a true killswitch today) |
-| Rate limiting too aggressive | Raise limits in `RATE_LIMIT_KV` or disable middleware via env var |
-
-If a kill switch would fix the issue, prefer that over a full rollback.
+Check that a proposed setting is consumed by the affected handler or build. A browser `VITE_*` flag requires a new build. The [private-beta procedure](ROLLBACK-RUNBOOK.md) covers the supported study-mode visibility setting and the follow-up learner smoke.
 
 ---
 
@@ -110,7 +102,7 @@ If a kill switch would fix the issue, prefer that over a full rollback.
 
 After the dashboard or CLI rollback completes:
 
-- [ ] `curl https://studypanacea.com/api/health` returns `status: healthy`.
+- [ ] `curl https://studypanacea.com/api/health` returns `status: "ok"`. Then verify the authenticated study flow.
 - [ ] Smoke test: sign in → start a study session → submit one answer → verify it persisted.
 - [ ] Check Sentry for new error signatures in the last 10 minutes.
 - [ ] Post a short note in the incident channel (what, when, why, ETA on fix).

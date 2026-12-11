@@ -129,7 +129,7 @@ Key metrics to track:
 
 ## Related Documentation
 
-- [Unified Workflow Design](../docs/unified-workflow-design.md)
-- [CMRR Optimizer](../lib/cmrr-optimizer.ts)
-- [Pearl Harvester Integration](../services/questionService.ts)
-- [Hybrid Content Engine](../functions/api/_shared/staging-questions.ts)
+- [Unified Workflow Design](../../docs/archive/unified-workflow-design.md)
+- [CMRR Optimizer](../../lib/cmrr-optimizer.ts)
+- [Pearl Harvester Integration](../questionService.ts)
+- [Hybrid Content Engine](../../functions/api/_shared/staging-questions.ts)

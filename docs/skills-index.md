@@ -1,7 +1,7 @@
-# Skill Index — Canonical Routing Table
+# Historical skill consolidation proposal
 
-> **Source of truth for skill selection.** When multiple skills match a task,
-> use the **Primary** column. Secondary skills may supplement but never replace.
+> **Earlier consolidation proposal.** The tables and removal suggestions below preserve a planning exercise. Use the [current routing guide](skills-usage.md) and [repo-local definitions](../.agents/skills/) when selecting a skill.
+
 
 ## Exact Duplicates (delete one copy)
 

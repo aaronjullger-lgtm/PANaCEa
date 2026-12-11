@@ -72,7 +72,7 @@ Each migration directory contains:
 
 If you encounter issues, see the comprehensive troubleshooting guide in:
 
-- [DATABASE_MIGRATION.md](../../DATABASE_MIGRATION.md)
+- [Database migration guide](../../deployment/MIGRATION_GUIDE.md)
 
 Common issues:
 
@@ -106,6 +106,6 @@ Migrations use these environment variables:
 
 For more information:
 
-- [DATABASE_MIGRATION.md](../../DATABASE_MIGRATION.md) - Complete migration guide
-- [SUPABASE_SETUP.md](../../SUPABASE_SETUP.md) - Database setup instructions
+- [Database migration guide](../../deployment/MIGRATION_GUIDE.md) - Complete migration guide
+- [SUPABASE_SETUP.md](../../docs/security/SUPABASE_SETUP.md) - Database setup instructions
 - [Prisma Migrate Docs](https://www.prisma.io/docs/concepts/components/prisma-migrate)

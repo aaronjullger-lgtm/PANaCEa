@@ -1,5 +1,7 @@
 # Intelligence Coordination Layer
 
+> **Engineering design reference.** See the [product vision](product/VISION.md) and [repository state](audits/2026-12-11-state.md) for intended scope and verified implementation.
+
 **Purpose:** Connect all AI services to work together as a unified intelligence
 
 **Date:** February 5, 2026

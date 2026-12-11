@@ -1,5 +1,7 @@
 # APP FUNCTIONALITY PLAN
 
+> **Prior implementation plan.** This document retains the assumptions and sequence of its original work. Read the [product vision](../product/VISION.md) and [December repository review](../audits/2026-12-11-state.md) for current direction and evidence.
+
 Last updated: 2026-05-19
 
 ## 1. Current Understanding Of The App

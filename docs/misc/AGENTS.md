@@ -1,4 +1,6 @@
-# PANaCEa Codex Guide
+# Earlier PANaCEa Codex guide
+
+> This copy records an older working setup. The [root contributor instructions](../../AGENTS.md) and [architecture](../ARCHITECTURE_README.md) describe the current study flow.
 
 PANaCEa is a clinical education platform for PA students with a React 19 + TypeScript + Vite frontend, Cloudflare Pages Functions in production, PostgreSQL via Prisma, and a heavily customized FSRS-based learning engine.
 

@@ -1,5 +1,7 @@
 # PANaCEa Pillar Architecture
 
+> **Architecture history.** This document describes the design at the time it was written. Follow the [current study architecture](../ARCHITECTURE_README.md) to trace the mounted session, question selection, and submission paths.
+
 ## Mental Model: 5 Core Pillars
 
 ### 1. 🎯 Command Center

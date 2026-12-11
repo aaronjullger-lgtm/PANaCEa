@@ -1,43 +1,14 @@
 # Contributing to PANaCEa
 
-Thanks for contributing! PANaCEa is an adaptive PANCE/PANRE prep platform for
-PA students. This guide keeps contributions consistent with the codebase.
+PANaCEa helps PA students practice clinical reasoning for the PANCE. [Product vision](docs/product/VISION.md)
 
-> Maintainers: full architecture rules and decision authority live in
-> `CLAUDE.md` / `AGENTS.md`. Skill routing: `docs/skills-usage.md`.
+Maintainer rules and decision authority are in [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
-## Development Setup
+## Development and verification
 
-```bash
-# Node 22 required (.nvmrc)
-npm ci
+Follow [local development](LOCAL_DEVELOPMENT.md) for Node 22, npm, test credentials, and the Pages runtime. Keep secrets in an ignored local environment or the configured secret manager.
 
-# Local env — copy .env.example and fill secrets (maintainers: use 1Password, Code vault)
-cp .env.example .env
-
-# Dev servers (choose one):
-npm run dev          # Vite only
-npm run dev:all      # Vite + local Express (routes/ is dev-only, never deployed)
-npm run dev:wrangler # production-like Pages + Functions (recommended)
-```
-
-Never commit `.env` or any secret. `gitleaks` runs in pre-commit as a guard.
-
-## Commands
-
-```bash
-npm run typecheck        # tsc --noEmit (use NODE_OPTIONS="--max-old-space-size=4096")
-npm run lint
-npm test                 # Vitest
-npm run test:critical    # FSRS + learning-stack gate
-npm run build            # production build
-```
-
-CI order (`.github/workflows/ci.yml`): prisma validate → prisma generate →
-typecheck:ci → lint → build → build:check-size → test:critical → test.
-Local hooks mirror this: pre-commit = design-token audit + critical FSRS tests
-+ gitleaks; pre-push = the full CI gate set. Install with
-`bash scripts/git-hooks/install-hooks.sh`.
+Verify the affected behavior with focused tests and the [CI checks](docs/CI-GATES.md). CI validates and generates Prisma, runs `typecheck:ci`, lints, builds, checks bundle size, and runs both critical and full unit tests. The workflow also checks accessibility and scans for secrets. [Workflow](.github/workflows/ci.yml)
 
 ## Branch & Commit Conventions
 
@@ -47,10 +18,9 @@ Local hooks mirror this: pre-commit = design-token audit + critical FSRS tests
 
 ## Architecture Rules (non-negotiable)
 
-- **Production API** = `functions/api/**` only. `routes/` is local Express and
-  is never deployed.
+- Add maintained API handlers under [functions/api](functions/api/).
 - Edge handlers: use `context.env.*`, never `process.env`. Auth via
-  `authenticatedEndpoint` (`functions/api/_shared/auth.ts`).
+  `authenticatedEndpoint` ([shared middleware](functions/api/_shared/middleware.ts)).
 - Prisma is server-only — never import `@prisma/client` in frontend code
   (Vite stubs it). Always `await safePrismaDisconnect(prisma)` in `finally`
   for handler-created clients.
@@ -88,7 +58,7 @@ Local hooks mirror this: pre-commit = design-token audit + critical FSRS tests
 1. Pull latest `main`; keep the PR focused on one change.
 2. Run the verification gates above locally before opening.
 3. Describe the change, testing performed, and any known limitations.
-4. CI must pass (it runs the same gates with a stricter `typecheck:ci` subset).
+4. Check the CI result for the PR. Its TypeScript job covers the selected critical paths.
 
 ## Questions
 

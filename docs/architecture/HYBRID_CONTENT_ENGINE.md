@@ -1,5 +1,7 @@
 # Hybrid Content Engine: "The Brain"
 
+> **Architecture history.** This document describes the design at the time it was written. Follow the [current study architecture](../ARCHITECTURE_README.md) to trace the mounted session, question selection, and submission paths.
+
 The Hybrid Content Engine solves the latency, cost, and quality control issues of pure AI generation by implementing a smart caching and staging system that builds a valuable asset library over time.
 
 ## Overview

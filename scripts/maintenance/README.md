@@ -56,7 +56,7 @@ main()
 
 ## Documentation
 
-See [ORCHESTRATION_GUIDE.md](../../ORCHESTRATION_GUIDE.md) for complete documentation on:
+See [ORCHESTRATION_GUIDE.md](../../docs/guides/ORCHESTRATION_GUIDE.md) for complete documentation on:
 
 - How orchestration works
 - When to run each phase

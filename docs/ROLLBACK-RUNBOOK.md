@@ -49,7 +49,7 @@ Use when a schema change caused data or write failures.
 
 ## Verification After Rollback
 
-- `/api/health` returns healthy.
+- `/api/health` responds with HTTP 200 and `status: "ok"`. Verify sign-in and study persistence separately.
 - Clerk sign-in succeeds.
 - `/study` renders one primary action.
 - Starting a session returns usable questions.

@@ -1,5 +1,7 @@
 # Cloud Sync & User Authentication
 
+> **Earlier cloud-sync rollout.** Use the [local development runbook](../../LOCAL_DEVELOPMENT.md) for setup and the [current sync client](../../lib/services/sync/syncManager.ts) for persistence and retry behavior.
+
 PANaCEa now supports user authentication and cloud synchronization, allowing you to:
 
 - 📱 Study on multiple devices
@@ -19,7 +21,7 @@ PANaCEa now supports user authentication and cloud synchronization, allowing you
 
 ### For Developers
 
-See the [Authentication Setup Guide](./AUTHENTICATION_SETUP.md) for detailed setup instructions.
+See the [Authentication Setup Guide](../guides/AUTHENTICATION_SETUP.md) for detailed setup instructions.
 
 ## Features
 
@@ -361,7 +363,7 @@ Planned features:
 
 To contribute to cloud sync features:
 
-1. Read [AUTHENTICATION_SETUP.md](./AUTHENTICATION_SETUP.md)
+1. Read [AUTHENTICATION_SETUP.md](../guides/AUTHENTICATION_SETUP.md)
 2. Set up local development environment
 3. Test changes with real auth provider
 4. Add tests for new sync logic
@@ -374,7 +376,7 @@ This feature is part of PANaCEa and follows the same license.
 
 ## Support
 
-- 📚 [Setup Guide](./AUTHENTICATION_SETUP.md)
-- 📖 [Migration Guide](./MIGRATION_GUIDE.md)
+- 📚 [Setup Guide](../guides/AUTHENTICATION_SETUP.md)
+- 📖 [Database migration guide](../../deployment/MIGRATION_GUIDE.md)
 - 🐛 [Report Issues](https://github.com/aaronjullger-lgtm/PANaCEa/issues)
 - 💬 [Discussions](https://github.com/aaronjullger-lgtm/PANaCEa/discussions)

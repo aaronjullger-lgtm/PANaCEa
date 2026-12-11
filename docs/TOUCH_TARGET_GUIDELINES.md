@@ -346,5 +346,5 @@ Respect user motion preferences:
 
 ## Related Documents
 - [STYLE_GUIDE_BUTTONS.md](./STYLE_GUIDE_BUTTONS.md) - Button styling guidelines
-- [ACCESSIBILITY_GUIDELINES.md](./ACCESSIBILITY_GUIDELINES.md) - General accessibility standards
-- [MOBILE_FIRST_DESIGN.md](./MOBILE_FIRST_DESIGN.md) - Mobile-first design principles
+- [Accessibility audit checklist](../sops/product-ux/accessibility-audit-checklist.md) - General accessibility standards
+- [Historical mobile-first guide](archive/MOBILE_FIRST_GUIDE.md) - Mobile-first design principles

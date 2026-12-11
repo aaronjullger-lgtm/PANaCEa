@@ -315,9 +315,9 @@ Future updates will be documented here with semantic versioning.
 
 ## 📖 Related Documentation
 
-- [Component Library](./COMPONENT_LIBRARY.md) - Detailed API docs for `GlassCard`, `PrimaryButton`
+- [GlassCard](../components/ui/GlassCard.tsx) and [PrimaryButton](../components/ui/PrimaryButton.tsx) component implementations
 - [Tailwind Config](../tailwind.config.js) - Custom color tokens and utility classes
-- [Master Documentation](../MASTER_DOCUMENTATION.md) - Overall architecture and patterns
+- [Architecture](ARCHITECTURE_README.md) - Overall architecture and patterns
 
 ---
 

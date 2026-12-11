@@ -1,6 +1,6 @@
 # Launch Readiness Checklist
 
-Pre-flight for any PANaCEa production release — patch, minor, or major.
+Release planning template from April 2026. Follow the [maintained checklist](../DEPLOYMENT_CHECKLIST.md) for release commands and the current smoke contract.
 
 Use as a checklist, not a recipe.
 
@@ -67,7 +67,7 @@ Last updated: 2026-04-18.
 
 ## T-zero — deploy
 
-- [ ] `curl -sS https://studypanacea.com/api/health` → `status: healthy`.
+- [ ] `curl -sS https://studypanacea.com/api/health` → `status: "ok"`. The authenticated smoke checks the study flow.
 - [ ] Smoke test (actual user flow, not just a ping):
   1. Sign in with a test account.
   2. Load dashboard — no console errors.

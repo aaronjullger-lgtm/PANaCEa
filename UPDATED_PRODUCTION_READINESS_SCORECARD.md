@@ -1,5 +1,7 @@
 # Updated Production Readiness Scorecard
 
+> **May 2026 record.** The priorities and verification results below belong to that integration period. Use the [December repository review](docs/audits/2026-12-11-state.md) for the later revision and the [product vision](docs/product/VISION.md) for learner-facing priorities.
+
 > Last synchronized: 2026-05-23
 > Based on: CONTINUATION_REVIEW.md, NEXT_WORK_DISCOVERY.md, PRODUCTION_ACCEPTANCE_REPORT.md, CHANGE_INTEGRATION_LOG.md, CONTINUATION_IMPLEMENTATION_LOG.md
 >

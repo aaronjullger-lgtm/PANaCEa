@@ -1,5 +1,7 @@
 # Gemini 3 / Live / Smart Library Implementation
 
+> **Simulation and integration design.** These notes describe proposed or earlier implementations. Consult the [product vision](product/VISION.md) for intended use and the [repository review](audits/2026-12-11-state.md) for the current learner surface.
+
 Implementation notes for the five-phase plan: Deep Think Tutor, Clinical Eye, Anatomy Painter, Simulated Patient (OSCE), and Smart Library. Aligned with Gemini 3, Gemini Live, and Adobe Firefly Services documentation.
 
 ---

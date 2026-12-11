@@ -1,5 +1,7 @@
 # PANaCEa: Complete End-to-End User Experience
 
+> **Simulation and integration design.** These notes describe proposed or earlier implementations. Consult the [product vision](product/VISION.md) for intended use and the [repository review](audits/2026-12-11-state.md) for the current learner surface.
+
 **Date:** February 5, 2026  
 **Status:** ✅ Complete Architecture
 

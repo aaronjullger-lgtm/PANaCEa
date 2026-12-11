@@ -475,9 +475,9 @@ npm run db:generate
 
 **Documentation:**
 
-- [Media Approval Setup Guide](./MEDIA_APPROVAL_SETUP.md)
-- [Developer Guide](./DEVELOPER_GUIDE.md)
-- [API Reference](./docs/api/)
+- [Media Approval Setup Guide](../guides/MEDIA_APPROVAL_SETUP.md)
+- [Developer Guide](../guides/DEVELOPER_GUIDE.md)
+- [API Reference](../api/)
 
 **Issues:**
 

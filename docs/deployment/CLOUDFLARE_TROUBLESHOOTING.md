@@ -35,7 +35,6 @@ gh run view [RUN_ID] --log
 - Error: "Your Pages project has been blocked"
 
 **Resolution:**
-- See [CLOUDFLARE_DEPLOYMENT_BLOCKED.md](./CLOUDFLARE_DEPLOYMENT_BLOCKED.md)
 - Email abusereply@cloudflare.com
 
 #### ❌ Build Fails
@@ -289,10 +288,9 @@ npx wrangler kv:namespace list
 ## 🔗 Resources
 
 ### Documentation
-- [CLOUDFLARE_DEPLOYMENT_BLOCKED.md](./CLOUDFLARE_DEPLOYMENT_BLOCKED.md) - Block resolution
-- [CLOUDFLARE_SETUP_REQUIRED.md](./CLOUDFLARE_SETUP_REQUIRED.md) - Environment setup
-- [docs/deployment/CLOUDFLARE_DEPLOYMENT.md](./docs/deployment/CLOUDFLARE_DEPLOYMENT.md) - Full deployment guide
-- [docs/deployment/DEPLOYMENT_CHECKLIST.md](./docs/deployment/DEPLOYMENT_CHECKLIST.md) - Pre-deploy checklist
+- [Environment setup](ENV_SETUP_GUIDE.md) - Environment setup
+- [docs/deployment/CLOUDFLARE_DEPLOYMENT.md](CLOUDFLARE_DEPLOYMENT.md) - Full deployment guide
+- [Maintained Pages checklist](../../DEPLOYMENT_CHECKLIST.md) - Pre-deploy checklist
 
 ### Cloudflare Resources
 - [Pages Docs](https://developers.cloudflare.com/pages/)

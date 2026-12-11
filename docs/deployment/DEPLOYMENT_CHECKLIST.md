@@ -1,5 +1,7 @@
 # Deployment Checklist for Cloudflare Pages
 
+> **Historical procedure.** The commands and checkboxes below document an earlier configuration. Use the [current Pages deployment checklist](../../DEPLOYMENT_CHECKLIST.md) and [private-beta rollback runbook](../ROLLBACK-RUNBOOK.md) when operating this application.
+
 This checklist ensures all changes are properly deployed to fix the issues mentioned in the problem statement.
 
 ## Pre-Deployment Verification

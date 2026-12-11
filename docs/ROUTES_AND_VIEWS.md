@@ -1,43 +1,20 @@
-# Route and View Map
+# Study routes and views
 
-Single reference for path → view/component and canonical vs redirect behavior. Used for 404 detection in App and for nav (NavRail, Command Palette).
+| Path | What opens |
+| --- | --- |
+| `/` | Public landing or a signed-in route into the study workspace, depending on the authentication context. |
+| `/study` | Study dashboard and session launch actions. |
+| `/study/main-session` | Authenticated main-session route. An ordinary launch mounts `CoreAdaptiveSession`. A review launch mounts `SrsFlashcardView`. Launch parameters can also carry a study-plan task or a deliberate practice scope. |
+| `/practice` | Practice mode discovery. Visibility depends on the mode contract and the beta filter. |
+| `/study/review`, `/study/path` | Review workspace and study plan. |
+| `/progress`, `/gap-analysis` | Performance overview and practice gaps. |
+| `/study/knowledge`, `/study/utilities` | Knowledge base and toolkit. |
+| `/menu`, `/study/reference`, `/study/toolkit` | Compatibility redirects to `/study`, `/study/knowledge`, and `/study/utilities` respectively. |
 
-## Canonical paths
+The [route registry](../config/routeRegistry.ts) defines known paths. [AppRoutes](../config/AppRoutes.tsx) mounts route components. [useAppNavigation](../hooks/useAppNavigation.ts) handles view-state synchronization and the redirects above. [Navigation configuration](../config/navigation.ts) supplies navigation labels and items.
 
-Defined in `config/navigation.ts` as `CANONICAL_PATHS`. App.tsx uses this list (plus `path.startsWith(...)` for prefixes) to decide when to show the 404 page. Add new top-level routes here when adding a new route.
+The core adaptive block is the mixed-practice path. Choosing a system or condition is an explicit focused launch. The [launch parser](../lib/study/mainSessionLaunch.ts) defines the supported modes and defaults. The [product vision](product/VISION.md) defines when a main-session learner should see a system label.
 
-| Path | View / Component | Notes |
-|------|------------------|--------|
-| `/` | command_center | Redirects to `/study` in sync |
-| `/study`, `/study/` | command_center | Dashboard (CommandCenterHub) |
-| `/menu` | menu | Menu view |
-| `/practice` | PracticePage | Explicit `<Route path="/practice">` |
-| `/progress` | ProgressPage | Explicit `<Route path="/progress">` |
-| `/study/knowledge` | reference_library | Knowledge base |
-| `/study/utilities` | toolkit | Toolkit hub |
-| `/study/path` | study_path_dashboard | Study path |
-| `/study/reference` | (redirect) | Redirects to `/study/knowledge` |
-| `/study/toolkit` | (redirect) | Redirects to `/study/utilities` |
-| `/study/main-session` | (redirect) | Redirects to `/study` |
-| `/core-adaptive` | core_adaptive | Core adaptive mode |
-| `/modes/<slug>` | (mode view) | e.g. `/modes/ecg-drill` → ecg_drill view |
-| `/session/<id>` | session_runner | In-session |
-| `/admin`, `/admin/*` | Admin pages | Explicit routes |
-| `/clinical-eye` | ClinicalEyePage | Explicit route |
-| `/visualizer` | VisualizerPage | Explicit route |
-| `/medical-database` | medical_database | |
-| `/live-collaboration` | live_collaboration | |
-| `/explorer` | cross_system_explorer | |
+Visibility and readiness are separate from URL registration. The [beta filter](../lib/modes/privateBetaVisibility.ts) and [mounted-mode readiness](../lib/modes/modeReadiness.ts) determine which practice modes appear. For implementation and verification evidence, see the [repository review](audits/2026-12-11-state.md).
 
-## 404 behavior
-
-- If the current path is not in `CANONICAL_PATHS` and does not match any `path.startsWith(...)` (e.g. `/modes/`, `/session/`, `/study/knowledge`, etc.), App sets `showNotFound` and the catch-all route renders the 404 page with a "Go to Dashboard" button.
-
-## Nav rail (single source of truth)
-
-Nav rail items are defined in `config/navigation.ts` as `NAV_RAIL_ITEMS`. NavRail and Command Palette (when query is empty) use this config. Do not duplicate path/label definitions; add or change items only in `NAV_RAIL_ITEMS`.
-
-## Legacy / deprecated
-
-- `NAVIGATION_STRUCTURE` and `NAVIGATION_CONFIG` in `config/navigation.ts` are legacy. New code should use `NAV_RAIL_ITEMS` for the rail and `CANONICAL_PATHS` for route/404 logic.
-- `getNavigationWithIcons()` still maps from `NAVIGATION_STRUCTURE`; prefer building from `NAV_RAIL_ITEMS` when adding new nav features.
+[Previous version of this document](https://github.com/aaronjullger-lgtm/PANaCEa/blob/08d103d90b243680f7074d03ff437fb0ca6165f4/docs/ROUTES_AND_VIEWS.md)

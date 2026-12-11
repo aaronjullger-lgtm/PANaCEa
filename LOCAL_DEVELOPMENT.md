@@ -1,229 +1,85 @@
-# PANaCEa Local Development Runbook
+# Run PANaCEa locally
 
-> Single source of truth for running PANaCEa on your local machine.
-> For cross-machine setup, see [`MACHINE_TRANSFER.md`](./MACHINE_TRANSFER.md).
-
-## Overview
-
-PANaCEa is an AI-powered PANCE/PANRE exam preparation platform. This runbook covers how to set up the project locally, configure the required services, run the dev servers, execute tests, and troubleshoot common issues.
-
-## Prerequisites
-
-- **Node.js**: `>=22.0.0` (the repo pins `22` in `.node-version` and `.nvmrc`).
-- **npm**: bundled with Node.js.
-- **Git**.
-- **1Password desktop app + CLI (`op`)** — used to mount `.env` as an inject pipe (see below). Not strictly required if you manage `.env` manually.
-- **uv** — for the sibling `langchain-agent/` Python project (optional, only if you work on dev agents).
-- External accounts/services you will need to configure:
-  - **Clerk** — for authentication (`VITE_CLERK_*` and `CLERK_*` variables).
-  - **Supabase** — for database and storage (`SUPABASE_*` and `VITE_SUPABASE_*` variables).
-  - **Google Gemini** — for content generation (`GEMINI_API_KEY`).
-  - **Sentry** — for error tracking (`SENTRY_*` variables).
-  - **SMTP provider** — for transactional email (`SMTP_*` variables).
-  - **Langfuse** (optional) — LLM observability for the app's Gemini calls (`LANGFUSE_*` variables). Code no-ops cleanly without these.
-  - **LangSmith** (optional) — observability for the sibling `langchain-agent` Python project (`LANGSMITH_*` variables).
-- (Optional) **Docker** if you prefer a local Postgres instance instead of Supabase.
-
-## Environment setup
-
-PANaCEa uses **1Password-managed `.env`** as the primary flow. Manual `.env` still works as a fallback.
-
-### Option A: 1Password (preferred — auto-rotating secrets)
-
-The `PANaCEa` Environment in your 1Password account holds every secret. The CLI mounts it as a local `.env.1password` inject pipe:
+Use Node 22 and npm from the repository root. `npm ci` installs the lockfile and runs Prisma client generation through `postinstall`. [Node pin](.nvmrc) · [Package scripts](package.json)
 
 ```bash
-# One-time setup (per machine) — register the mount via 1Password desktop app
-# or the 1Password MCP server. The .env.1password file appears as a named pipe
-# that re-reads fresh values from 1Password on every access.
+npm ci
+cp -n .env.example .env
 ```
 
-The repo's Vite/dev tooling reads `.env.1password` automatically (alongside `.env`). See [`MACHINE_TRANSFER.md`](./MACHINE_TRANSFER.md) for full per-machine setup.
+## Configure an isolated development environment
 
-### Option B: Manual `.env` (fallback)
+The example file lists the available settings. Choose development values for the flows you intend to exercise. [Environment template](.env.example)
 
-1. Copy the example environment file:
+| Flow | Configuration |
+| --- | --- |
+| Render the browser app and sign in | `VITE_CLERK_PUBLISHABLE_KEY` for a development Clerk application. Use its matching `CLERK_SECRET_KEY` for authenticated API calls. |
+| Run a database-backed study session | `DATABASE_URL` for a development database compatible with the Pages runtime, with schema and study content available. Prisma CLI operations use `DIRECT_DATABASE_URL` when set. |
+| Use provider-backed generation or media services | Configure the Gemini or Supabase settings the specific handler requires. |
+| Exercise optional integrations | Configure tracing, email, cron, and upload credentials only for the corresponding feature. |
 
-   ```bash
-   cp .env.example .env
-   ```
+The Pages script makes a production-mode browser build locally. It writes `.env.production.local` from exported `VITE_*` variables and the defaults in `wrangler.toml`. For a local Pages session, put the development Clerk publishable key, a local `VITE_API_URL` such as `http://127.0.0.1:8788`, and the public settings for any services you use in your ignored `.env`. Export those settings to the build process. Keep private keys in server-only variables. A secrets manager can supply the same environment. [Build environment script](scripts/inject-wrangler-env.js) · [Prisma configuration](prisma.config.ts)
 
-2. Fill in real values in `.env`. Do **not** commit `.env`.
+## Using 1Password
 
-Required variables include:
-
-- `VITE_CLERK_PUBLISHABLE_KEY`
-- `CLERK_SECRET_KEY`
-- `CLERK_WEBHOOK_SECRET`
-- `VITE_CLERK_DEBUG`
-- `VITE_APP_URL`
-- `APP_URL`
-- `FRONTEND_URL`
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY`
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- `DATABASE_URL`
-- `DIRECT_DATABASE_URL`
-- `GEMINI_API_KEY`
-- `SENTRY_DSN`
-- `SENTRY_AUTH_TOKEN`
-- `SENTRY_ORG`
-- `SENTRY_PROJECT`
-- `VITE_SENTRY_DSN`
-- `VITE_SENTRY_ENABLE_DEV`
-- `SMTP_HOST`
-- `SMTP_PORT`
-- `SMTP_USER`
-- `SMTP_PASSWORD`
-- `SMTP_FROM`
-- `ADMIN_EMAIL`
-- `PORT`
-- `NODE_ENV`
-- `APP_VERSION`
-- `BACKGROUND_WORKER_ENABLED`
-- `CRON_SECRET`
-- `HEALTH_CHECK_SCHEDULE`
-- `JOB_QUEUE_POLL_INTERVAL`
-- `MAX_JOB_ATTEMPTS`
-- `SYNC_DEBOUNCE_DELAY`
-
-> Use separate test/dev projects for Clerk and Supabase; never use production credentials locally.
-
-## Install dependencies
+For a machine-managed development environment, mount 1Password’s local environment file at the ignored project-root `.env` path and use the environment-loading Pages command below. If your existing mount is named `.env.1password`, configure both consumers explicitly. The browser build reads public values from its process environment, and Wrangler needs the file for the Functions runtime.
 
 ```bash
-npm install
+node --env-file=.env.1password --run build
+npm run pages:serve -- --env-file .env.1password
 ```
 
-`postinstall` automatically runs `prisma generate`.
+The mount belongs to the local machine. Leave its contents out of logs and commits. Recreate the mount after a machine transfer. [Machine transfer](MACHINE_TRANSFER.md)
 
-## Database setup
+## Choose a server
 
-Generate the Prisma client (already done by `npm install`, but you can re-run it):
+| Command | Use |
+| --- | --- |
+| `node --env-file=.env --run dev:wrangler` | Loads your configured environment, builds `dist/`, then runs the Pages app and Functions together. Wrangler prints the local address, usually port 8788. |
+| `npm run dev:wrangler` | The same Pages workflow when the development build variables are already exported. |
+| `npm run pages:serve` | Serves an existing `dist/` with Functions. Rebuild after changing browser code or build variables. |
+| `npm run dev` | Vite hot reload for UI work on port 3000. Its `/api` and `/geminiProxy` proxy targets port 3001. |
+| `npm run preview` | Static preview of the built app. Use Pages for API behavior. |
 
-```bash
-npm run db:generate
-```
+The legacy Express scripts `dev:all` and `dev:server` invoke `server.ts`, whose `./routes` dependency is absent from this revision. Use Wrangler for end-to-end work. [Vite proxy](vite.config.ts) · [Express entry](server.ts)
 
-Apply migrations for local development:
-
-```bash
-npm run db:migrate:dev
-```
-
-For rapid local iteration against a throwaway database you can also use:
+## Check a change
 
 ```bash
-npm run db:push
-```
-
-> Use `db:push` only in local/throwaway databases; prefer migrations for shared or production-like environments.
-
-Open Prisma Studio to inspect data:
-
-```bash
-npm run db:studio
-```
-
-## Run the app
-
-Start the Vite dev server and Express backend together:
-
-```bash
-npm run dev:all
-```
-
-Or run just the frontend:
-
-```bash
-npm run dev
-```
-
-Run just the API server:
-
-```bash
-npm run dev:server
-```
-
-## Run tests
-
-Unit / integration tests:
-
-```bash
-npm run test
-```
-
-Critical subset:
-
-```bash
-npm run test:critical
-```
-
-End-to-end tests (requires Playwright browsers):
-
-```bash
-npx playwright install
-npm run test:e2e
-```
-
-## Lint and typecheck
-
-```bash
-npm run lint
-npm run typecheck
 npm run typecheck:ci
+npm run lint
+npm run build
+npm run build:check-size
+npm run test:critical
+npm test
 ```
 
-Auto-fix lint issues:
+`typecheck:ci` covers selected critical paths. `typecheck` uses the production TypeScript configuration and `typecheck:all` uses the root configuration. See the [CI checks](docs/CI-GATES.md).
+
+For a local Pages smoke test, leave Wrangler running and use a second terminal.
 
 ```bash
-npm run lint:fix
+npx playwright install chromium
+BASE_URL=http://127.0.0.1:8788 npm run verify:health
 ```
 
-## Content-generation and automation scripts
-
-The `scripts/` directory contains many utility scripts for generating content, migrating data, and running automation. Most require external API keys. Read each script's usage before running it, and never run destructive scripts against production data.
-
-Examples (run only after understanding what they do):
+This checks public liveness. To exercise sign-in, session generation, submission, and persistence, use a dedicated development Clerk user and development study data. Supply `E2E_CLERK_TEST_EMAIL` and the matching application's `CLERK_SECRET_KEY` to the test process. The production-smoke script loads `.env` when present.
 
 ```bash
-npm run generate:lab
-npm run generate:clinical
-npm run system-health
+BASE_URL=http://127.0.0.1:8788 E2E_REQUIRE_AUTH=1 npm run test:e2e:production-smoke
 ```
 
-## Sibling: `langchain-agent/` Python project
+A public liveness response alone establishes that the Function answered. The authenticated test supplies the evidence for the study flow. [Smoke specification](e2e/production-smoke/core-launch.spec.ts) · [Playwright configuration](playwright.production-smoke.config.ts)
 
-A separate Python agent scaffold lives at `~/GitHub/langchain-agent/` (sibling directory). It's the seed for future autonomous dev agents that operate on PANaCEa. Traced to LangSmith project `panacea-dev-agents`.
+## Troubleshooting
 
-```bash
-cd ~/GitHub/langchain-agent
-uv sync
-uv run main.py
-```
+| Symptom | Check |
+| --- | --- |
+| An API request returns HTML or a proxy connection error | Confirm you are opening the address printed by Wrangler. Vite and static preview have different API behavior. |
+| Clerk rejects the local origin or an account cannot sign in | Verify the public and private development keys belong to the same Clerk application and that the local origin is configured. Rebuild after changing public variables. |
+| Prisma cannot generate a client or connect | Run `npm run db:generate`. Check that the development database URL is appropriate for its runtime. Confirm the intended schema and question data are available. |
+| The shell loads but a study block cannot fill | Test the authenticated session against the same development runtime and a populated pool for that learner’s scope. |
 
-Its `.env` is also a 1Password inject pipe (same PANaCEa Environment). See [`~/GitHub/langchain-agent/README.md`](https://github.com/aaronjullger-lgtm/langchain-agent) for details.
+For machine-specific setup, see [machine transfer](MACHINE_TRANSFER.md). For deployment, use the [operator checklist](DEPLOYMENT_CHECKLIST.md).
 
-## LLM observability
-
-Two separate tracing systems are wired:
-
-| System | Scope | Variables | Status |
-|---|---|---|---|
-| **Langfuse** | PANaCEa app's Gemini calls (via `lib/ai/aiGateway.ts`) | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | Wired, no-op without keys |
-| **LangSmith** | Sibling `langchain-agent/` Python dev agents | `LANGSMITH_API_KEY`, `LANGSMITH_TRACING=true`, `LANGSMITH_PROJECT=panacea-dev-agents` | Wired in langchain-agent |
-
-Both sets of variables live in the 1Password PANaCEa Environment.
-
-## Common issues
-
-- **Auth redirects fail**: ensure Clerk URLs in `.env` match the URLs configured in the Clerk dashboard.
-- **Database connection errors**: verify `DATABASE_URL` points to a local or dev database and that the schema is migrated.
-- **Prisma pooling errors**: use `pgbouncer=true` in `DATABASE_URL` for serverless/edge environments.
-- **WSL path issues**: if running under WSL, ensure Windows paths are translated correctly for any file-watching tools.
-- **Missing Prisma client**: run `npm run db:generate` if you see Prisma client import errors.
-- **`.env.1password` not present**: 1Password desktop app must be running and signed in. Re-register the mount if it disappears (see `MACHINE_TRANSFER.md`).
-- **Langfuse traces not landing**: confirm `LANGFUSE_PUBLIC_KEY` + `LANGFUSE_SECRET_KEY` are in the 1Password Environment. Code silently no-ops otherwise.
-- **LangSmith 403 Forbidden on trace POST**: use `LANGSMITH_PERSONAL_ACCESS_TOKEN` instead of bare `LANGSMITH_API_KEY`. The langchain-agent `main.py` does this automatically.
+[Previous version of this document](https://github.com/aaronjullger-lgtm/PANaCEa/blob/08d103d90b243680f7074d03ff437fb0ca6165f4/LOCAL_DEVELOPMENT.md)

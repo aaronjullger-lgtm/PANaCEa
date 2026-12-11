@@ -1,6 +1,6 @@
 # PANaCEa Incident Runbook
 
-What to do at 2 AM when something breaks.
+This April 2026 incident guide records the operator workflow at that time. Use the [current checklist](../DEPLOYMENT_CHECKLIST.md) for the public health contract and the [beta rollback runbook](ROLLBACK-RUNBOOK.md) for current recovery checks.
 
 Written for a solo operator — Aaron. Assumes no team, no paging system.
 Keep this file short and scannable. If you're reading it mid-incident,

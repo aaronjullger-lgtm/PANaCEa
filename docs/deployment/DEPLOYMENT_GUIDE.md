@@ -1,5 +1,7 @@
 # PANaCEa Deployment Guide
 
+> **Historical procedure.** The commands and checkboxes below document an earlier configuration. Use the [current Pages deployment checklist](../../DEPLOYMENT_CHECKLIST.md) and [private-beta rollback runbook](../ROLLBACK-RUNBOOK.md) when operating this application.
+
 ## Multi-Modal Simulation Platform Deployment
 **Status:** ✅ Ready for Deployment
 

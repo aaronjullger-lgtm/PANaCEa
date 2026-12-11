@@ -1,154 +1,22 @@
-# API Overview
+# Selected Pages API endpoints
 
-This document tracks the request/response contracts for the most recently changed API routes.
+Paths are relative to the Pages origin. The handlers and their request schemas define the wire contract. This map covers the core study path and the admin and OSCE endpoints previously indexed here. [Full handler tree](../../functions/api/) · [Shared middleware](../../functions/api/_shared/middleware.ts)
 
-## Changed Routes
+| Method and path | Responsibility | Contract or handler |
+| --- | --- | --- |
+| `GET /api/health` | Public liveness response. A successful response contains `status: "ok"` and `checks.functionDeployed.status: "pass"`. | [Health](../../functions/api/health.ts) |
+| `GET /api/study/resolve-blueprint` | Resolve the learner's blueprint and exam context. | [Resolve blueprint](../../functions/api/study/resolve-blueprint.ts) |
+| `POST /api/study/check-distribution` | Return study distribution information used when building a block. | [Distribution](../../functions/api/study/check-distribution.ts) |
+| `POST /api/study/session/generate` | Request an adaptive or focused block with the launch scope and size. The handler selects from eligible question inventory. | [Generation handler](../../functions/api/study/session/generate.ts) |
+| `POST /api/drills/submit-reviews` | Submit queued reviews from a main session in a batch. | [Batch review](../../functions/api/drills/submit-reviews.ts), [sync client](../../lib/services/sync/syncManager.ts) |
+| `POST /api/drills/submit-review` | Submit one drill review using the shared grading and scheduling service. | [Single review](../../functions/api/drills/submit-review.ts), [request schema](../../lib/api/schemas/drills.ts) |
+| `POST /api/questions/attempt` | Record compatibility attempt statistics. | [Attempt](../../functions/api/questions/attempt.ts) |
+| `POST /api/study/session-summary` | Return the block’s outcome and distribution summary and update the session record. | [Summary](../../functions/api/study/session-summary.ts) |
+| `GET /api/admin/check-access` | Report `hasAccess` and role for the signed-in user. | [Access check](../../functions/api/admin/check-access.ts) |
+| `GET /api/admin/stats` | Return aggregate platform metrics for administrators. | [Admin stats](../../functions/api/admin/stats.ts) |
+| `POST /api/osce/complete` | Mark an owned encounter complete and optionally store `osceTelemetry` on the encounter. | [Completion](../../functions/api/osce/complete.ts) |
+| `GET /api/osce/stats` | Summarize completed, scored encounters, including scores and trends. | [OSCE stats](../../functions/api/osce/stats.ts) |
 
-| Method | Path | Description |
-|---|---|---|
-| GET | `/api/admin/check-access` | Verifies whether the authenticated user currently has admin access. |
-| GET | `/api/admin/stats` | Returns admin dashboard platform metrics (users, activity, flags, top systems). |
-| POST | `/api/osce/complete` | Marks an OSCE session complete (idempotent) and optionally persists analytics to `CaseFile`. |
-| GET | `/api/osce/stats` | Returns OSCE-only performance metrics and trend data from completed sessions with scores. |
+For actual request and response examples, see the [production-smoke specification](../../e2e/production-smoke/core-launch.spec.ts) and the [single-review](../../functions/api/drills/submit-review.test.ts) and [batch-review](../../functions/api/drills/submit-reviews.test.ts) tests. API implementation and learner-facing availability are tracked separately. [Mode readiness](../../lib/modes/modeReadiness.ts)
 
-## Endpoint Contracts
-
-### `GET /api/admin/check-access`
-
-**Auth:** Required (authenticated endpoint)
-
-**Request body:** None
-
-**Success response (`200 OK`)**
-
-```json
-{
-  "success": true,
-  "hasAccess": true,
-  "role": "admin",
-  "userId": "string",
-  "email": "optional-string"
-}
-```
-
-`role` can be `admin` or `superadmin`.
-
-**Error responses**
-
-- `403` → `{ "success": false, "hasAccess": false, "message": "Forbidden - Admin access required" }`
-- `500` → `{ "error": "Internal server error", "hasAccess": false }`
-
-**Notes**
-
-- Access is resolved in this order: `SUPERADMIN_USER_IDS`/`ADMIN_USER_IDS` env values first, then database role lookup.
-
----
-
-### `GET /api/admin/stats`
-
-**Auth:** Required (admin-authenticated endpoint)
-
-**Request body:** None
-
-**Success response (`200 OK`)**
-
-```json
-{
-  "success": true,
-  "data": {
-    "totalUsers": 0,
-    "activeUsersToday": 0,
-    "totalStudySessions": 0,
-    "averageAccuracy": 0,
-    "popularSystems": [
-      {
-        "system": "string",
-        "count": 0
-      }
-    ],
-    "pendingFlags": 0
-  }
-}
-```
-
-**Error responses**
-
-- `403` → `{ "error": "Admin access required" }`
-- `500` → `{ "error": "Failed to fetch admin stats" }`
-
-**Notes**
-
-- If `DATABASE_URL` is missing, returns zeroed stats with `note: "Database not configured"`.
-
----
-
-### `POST /api/osce/complete`
-
-**Auth:** Required (authenticated endpoint)
-
-**Request body**
-
-```json
-{
-  "body": {
-    "sessionId": "string",
-    "diagnosis": "string (optional)",
-    "treatmentPlan": "string (optional)",
-    "soapComparison": {},
-    "timingAnalytics": {},
-    "infographics": ["string"]
-  }
-}
-```
-
-**Success responses**
-
-- `200 OK` → `{ "success": true }`
-- `200 OK` (idempotent repeat) → `{ "success": true, "alreadyCompleted": true }`
-
-**Error responses**
-
-- `404` → `{ "error": "User not found" }` or `{ "error": "Session not found" }`
-- `500` → `{ "error": "Internal server error" }`
-
-**Notes**
-
-- Creates `CaseFile` on a best-effort basis when `soapComparison` or `timingAnalytics` is provided.
-- `CaseFile` creation failure is logged but does not fail completion.
-
----
-
-### `GET /api/osce/stats`
-
-**Auth:** Required (authenticated endpoint)
-
-**Request body:** None
-
-**Success response (`200 OK`)**
-
-```json
-{
-  "totalEncounters": 0,
-  "passRate": 0,
-  "averageScore": 0,
-  "averageClinicalReasoningScore": 0,
-  "trend": [
-    {
-      "sessionId": "string",
-      "date": "2026-01-01T00:00:00.000Z",
-      "score": 0,
-      "clinicalReasoningScore": 0
-    }
-  ]
-}
-```
-
-**Error responses**
-
-- `404` → `{ "error": "User not found" }`
-- `500` → `{ "error": "Failed to load OSCE stats" }`
-
-**Notes**
-
-- Metrics are computed from completed `PatientEncounterSession` rows that have an `OsceResult`.
-- Pass threshold is score `>= 70`.
+[Previous version of this document](https://github.com/aaronjullger-lgtm/PANaCEa/blob/08d103d90b243680f7074d03ff437fb0ca6165f4/docs/api/API_OVERVIEW.md)

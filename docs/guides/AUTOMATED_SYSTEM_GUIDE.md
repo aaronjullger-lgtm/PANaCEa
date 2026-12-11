@@ -1,5 +1,7 @@
 # Automated Content Management System - Complete Guide
 
+> **Earlier automation design.** The [automation index](../automation/README.md) and [workflow definitions](../../.github/workflows/) describe the configured jobs. Content quality requires separate review.
+
 ## 🎯 Overview
 
 PANaCEa now has a **fully autonomous, context-aware content management system** that:
@@ -9,7 +11,7 @@ PANaCEa now has a **fully autonomous, context-aware content management system** 
 3. **Maintains quality** - Enforces standards per content type
 4. **Generates missing content** - AI creates what's needed
 5. **Runs continuously** - Tops off site needs automatically
-6. **Guarantees accuracy** - 100% validation for critical medical content
+6. **Checks generated content** against the configured validation rules.
 
 ## 🚀 Quick Start
 
@@ -473,10 +475,10 @@ setInterval(
 
 ## 📚 Additional Documentation
 
-- [DEPLOYMENT_COMPLETE.md](./DEPLOYMENT_COMPLETE.md) - Deployment status
+- [Repository review](../audits/2026-12-11-state.md) for dated verification evidence
 - [MEDIA_APPROVAL_SYSTEM.md](./MEDIA_APPROVAL_SYSTEM.md) - Approval workflow details
-- [SETUP_MEDIA_APPROVAL.md](./SETUP_MEDIA_APPROVAL.md) - Setup instructions
-- [IMPLEMENTATION_COMPLETE_MEDIA_APPROVAL.md](./IMPLEMENTATION_COMPLETE_MEDIA_APPROVAL.md) - Implementation summary
+- [SETUP_MEDIA_APPROVAL.md](../deployment/SETUP_MEDIA_APPROVAL.md) - Setup instructions
+- [Media approval setup notes](MEDIA_APPROVAL_SETUP.md)
 
 ## ✨ Result
 

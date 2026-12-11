@@ -1,6 +1,6 @@
 # PANaCEa Intelligence Layer
 
-The Intelligence Layer adds five advanced AI-powered modules on top of the core platform. This document describes each module, required environment variables, and how to run optional services.
+This engineering reference describes earlier module designs and optional services. Live simulated patients, imaging, and related tools have independent prerequisites. For what learners can discover, see [mode readiness](../lib/modes/modeReadiness.ts). [Product vision](product/VISION.md) · [Repository review](audits/2026-12-11-state.md)
 
 ---
 
@@ -85,5 +85,5 @@ See `podcast-service/README.md` for more detail.
 
 ## References
 
-- Master documentation: [MASTER_DOCUMENTATION.md](./MASTER_DOCUMENTATION.md)
-- Cloudflare deployment: [CLOUDFLARE_DEPLOYMENT.md](./CLOUDFLARE_DEPLOYMENT.md)
+- Master documentation: [Documentation index](README.md)
+- Cloudflare deployment: [Pages deployment](deployment/CLOUDFLARE_DEPLOYMENT.md)

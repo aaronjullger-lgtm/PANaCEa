@@ -1,6 +1,6 @@
-# Smoke Test Checklist (Sprint 4 Launch)
+# Manual study smoke checklist
 
-Use this checklist for manual QA after deployment to verify critical paths.
+Use a dedicated test account in the intended environment. The automated checks and environment requirements are in the [local runbook](../LOCAL_DEVELOPMENT.md) and the [smoke specification](../e2e/production-smoke/core-launch.spec.ts).
 
 ## Pre-requisites
 
@@ -9,8 +9,7 @@ Use this checklist for manual QA after deployment to verify critical paths.
 
 ## Health & Infrastructure
 
-- [ ] `GET /api/health` returns 200 when DB is reachable
-- [ ] Response includes `checks.database.status: "pass"`, `checks.auth`, `checks.cache`
+- [ ] `GET /api/health` returns 200, `status: "ok"`, and `checks.functionDeployed.status: "pass"`.
 - [ ] Uncaught React errors are caught by GlobalErrorBoundary (no white screen)
 
 ## Auth & Core Flow
@@ -31,11 +30,7 @@ Use this checklist for manual QA after deployment to verify critical paths.
 - [ ] Dashboard (or home) loads
 - [ ] Condition Library loads and search works
 - [ ] Settings (or profile) loads
-- [ ] At least one mode (e.g. DDx, OSCE, Drill) loads without crash
-
-## Rate Limiting (if KV bound)
-
-- [ ] Gemini/OSCE grade endpoints return 429 after exceeding limit (optional manual test)
+- [ ] The adaptive block, system drill, and condition drill are discoverable in the beta practice menu.
 
 ## Sign-off
 

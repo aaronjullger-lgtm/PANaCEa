@@ -1,4 +1,6 @@
-# Dev Agents — Complete Setup & Catalog
+# Dev agents setup and catalog
+
+These are optional contributor tools. To run the learner-facing application, use [local development](LOCAL_DEVELOPMENT.md).
 
 19 specialized agents + 4 multi-agent workflows, built on LangGraph + LangChain.
 Dual-traced to LangSmith + Langfuse. Model-agnostic (DeepSeek default, Gemini fallback).

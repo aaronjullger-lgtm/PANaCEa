@@ -1,5 +1,7 @@
 # Cloudflare Pages Rollback Guide
 
+> **Historical procedure.** The commands and checkboxes below document an earlier configuration. Use the [current Pages deployment checklist](../../DEPLOYMENT_CHECKLIST.md) and [private-beta rollback runbook](../ROLLBACK-RUNBOOK.md) when operating this application.
+
 ## Overview
 
 If a deployment introduces critical bugs, use this guide to roll back to a previous deployment.

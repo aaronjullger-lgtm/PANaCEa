@@ -2,7 +2,7 @@
 
 **Site:** [studyPANaCEa.com](https://studypanacea.com) | **Repo:** [github.com/aaronjullger-lgtm/PANaCEa](https://github.com/aaronjullger-lgtm/PANaCEa)
 
-> Adaptive clinical education platform for PA students. Combines FSRS v6 spaced repetition, implicit behavioral metrics, NCCPA blueprint-aligned question generation, and AI-powered clinical simulations to maximize PANCE/PANRE readiness.
+> PANaCEa is a clinical reasoning and PANCE study tool for PA students. Read the [product vision](docs/product/VISION.md) for intended behavior and the [repository review](docs/audits/2026-12-11-state.md) for implementation evidence.
 
 ---
 
@@ -65,7 +65,7 @@ These rules apply to **every session**, regardless of which skill is loaded.
 | **Styling** | TailwindCSS 3.4 + Framer Motion | Custom semantic color tokens (deep-plum, steel-blue, sage, etc.) |
 | **State** | Zustand 5.0 + TanStack Query 5.90 | Zustand for client state, RQ for server state |
 | **Backend** | Cloudflare Pages Functions (Edge) | `functions/api/` — 81+ endpoint directories |
-| **Database** | PostgreSQL (Supabase) + Prisma 7.6 | pgbouncer pooling, direct URL for migrations |
+| **Database** | PostgreSQL (Supabase) + Prisma 7 | pgbouncer pooling, direct URL for migrations |
 | **Auth** | Clerk (`@clerk/clerk-react` + `@clerk/backend`) | Token provider pattern, RBAC via UserRole enum |
 | **AI** | Google Gemini | Question gen, Ghost Grader, OSCE sim, content enrichment |
 | **Monitoring** | Sentry | Source maps, performance tracing, error tracking |
@@ -79,9 +79,9 @@ These rules apply to **every session**, regardless of which skill is loaded.
 ## Architecture Rules
 
 ### Production API (Cloudflare Edge)
-- **All production endpoints** live in `functions/api/`. The `routes/` directory is Express for **local dev ONLY** — never deployed.
+- The maintained application API lives in `functions/api/`. Use Wrangler for the local Pages runtime. [Local development](LOCAL_DEVELOPMENT.md)
 - **Prisma Edge client:** Singleton at `functions/api/_shared/prisma-edge.ts`. Always call `safePrismaDisconnect(prisma)` in `finally` blocks.
-- **Auth middleware:** `authenticatedEndpoint` from `functions/api/_shared/auth.ts`. Never use raw `process.env` in Edge — use `context.env.*`.
+- **Auth middleware:** `authenticatedEndpoint` from `functions/api/_shared/middleware.ts`. Never use raw `process.env` in Edge — use `context.env.*`.
 - **Rate limiting:** Distributed via `RATE_LIMIT_KV` namespace. Content caching via `CACHE` KV namespace.
 - **Error pattern:** Every endpoint wraps logic in try/catch, returns structured JSON `{ error: string }` on failure.
 
@@ -105,8 +105,8 @@ PANaCEa uses a **fully implicit** spaced repetition system — no self-rated but
 1. **Telemetry collected:** `timeToFirstClick`, `answerSwitches`, `totalDwellTime`, `isCorrect`, `parTimeMs`, `hintViewed`
 2. **Implicit rating derived:** `lib/implicit-metrics.ts` → binary Again/Good (Hard/Easy deprecated)
 3. **Rapid-guess filter:** MVRT thresholds — VIGNETTE=3000ms, RECALL=1500ms, IMAGE=2000ms. Below threshold → skip FSRS update entirely
-4. **FSRS v6 update:** `lib/fsrs.ts` — 21 parameters, `schedulingStates()` → new stability, difficulty, interval
-5. **Persistence:** QuestionAttempt + ReviewLog + UserProgress written atomically
+4. **FSRS update:** the local `lib/fsrs.ts` implementation uses 21 parameters, `FSRS.next()` → new stability, difficulty, interval
+5. **Persistence:** The review service records attempts and writes the eligible review log and learner progress. The review log and progress update share a transaction.
 
 ### Confidence Pipeline (CONFIDENCE PIPELINE v4 — ~15 numbered stages + Wave 1/2/3 signals)
 
@@ -150,33 +150,17 @@ Adjacent to this pipeline (fire at other points in drillReviewService):
 
 ### Critical Constraints
 - **Binary rating ONLY:** Again (0) / Good (1). Never introduce Hard/Easy.
-- **Only real sessions update FSRS:** `review_type: 'real'` with `MAIN` or `DRILL` session types. Cram and rapid_recall are excluded.
+- The review writer handles eligible main, drill, and targeted practice. Cram and rapid recall are excluded from scheduling. [FSRS data handling](docs/FSRS_DATA_ISOLATION.md)
 - **Par time is per-question-type**, not global. Calculated from historical data.
-- **3200+ tests passing** (205/213 test files) across confidence pipeline, FSRS, and all service subsystems — do not break these.
+- Use the [critical test scripts](package.json) and [CI checks](docs/CI-GATES.md) to verify the revision under review.
 
 ---
 
 ## Session & Drill Submission Flow
 
-### Main Study Session (QuizView)
-```
-Client (QuizView.tsx) → syncManager.queueAnswer() → POST /api/questions/attempt
-```
+The main study session sends answers from `QuizView` through `syncManager.queueReview` to `POST /api/drills/submit-reviews`. A drill using `useDrillFSRS` can send directly to `POST /api/drills/submit-review`. Both handlers use `submitDrillReview`. The older `POST /api/questions/attempt` path records attempt statistics. [Architecture](docs/ARCHITECTURE_README.md) · [Review data and scheduling](docs/FSRS_DATA_ISOLATION.md)
 
-### Drill Sessions (13 active drill types)
-```
-Client (DrillShell.tsx + drill component) → useDrillFSRS hook → POST /api/drills/submit-review
-```
-
-### Server Pipeline (drillReviewService.ts — 2718 lines)
-```
-Request → correctness check → implicit rating → par time lookup → circadian adjustment
-→ FSRS update → write QuestionAttempt + ReviewLog + UserProgress + confusion pairs
-→ Response: { isCorrect, rating, stability, difficulty, nextReview, retrievability }
-```
-
-### Active Drill Types
-AnatomyDrill, ConditionDrill, ContrastiveDrill, DDxDrill, DermDrill, ECGDrill, ElaborationDrill, FirstLineDrill, GuidelineDrill, ICDCodingDrill, ImagingDrill, MiniLabDrill, PharmDrill
+The [mode readiness registry](lib/modes/modeReadiness.ts) and [beta visibility filter](lib/modes/privateBetaVisibility.ts) determine which drill implementations learners can discover.
 
 ---
 
@@ -211,7 +195,7 @@ StudyPANaCEa/
 │   ├── useEnhancedAuth.ts
 │   └── ...
 ├── lib/                 # Core business logic
-│   ├── fsrs.ts          # FSRS v6 algorithm
+│   ├── fsrs.ts          # PANaCEa FSRS implementation
 │   ├── implicit-metrics.ts
 │   ├── confidence/      # 8-step confidence pipeline
 │   ├── services/        # 112 service files
@@ -284,7 +268,7 @@ GraphNode, GraphEdge, SystemMapping
 |------|-------|---------|
 | `components/session/QuizView.tsx` | 1905 | Main study session UI |
 | `lib/services/drillReviewService.ts` | 2718 | Core submission pipeline |
-| `lib/fsrs.ts` | — | FSRS v6 algorithm (21 params) |
+| `lib/fsrs.ts` | — | PANaCEa FSRS implementation (21 parameters) |
 | `lib/implicit-metrics.ts` | — | Behavioral → rating derivation |
 | `components/drill/DrillShell.tsx` | — | Drill wrapper (13 drill types) |
 | `hooks/useDrillFSRS.ts` | — | FSRS hook for all drills |
@@ -302,7 +286,6 @@ GraphNode, GraphEdge, SystemMapping
 ```bash
 # Development
 npm run dev              # Vite frontend (HMR)
-npm run dev:all          # Frontend + Express backend
 npm run dev:wrangler     # Cloudflare Pages (production-like)
 
 # Type checking (MUST use memory flag)
@@ -310,7 +293,7 @@ npm run typecheck        # tsc --noEmit (NODE_OPTIONS="--max-old-space-size=4096
 
 # Testing
 npm test                 # Vitest unit tests
-npm run test:watch       # Watch mode
+npx vitest              # Watch mode in an interactive terminal
 npm run test:coverage    # Coverage report
 npm run test:e2e         # Playwright E2E
 
@@ -328,7 +311,7 @@ npm run preview          # Preview production build
 
 # Content & Scripts
 npm run generate:clinical    # Generate clinical content
-npm run health-check         # Content health check
+npm run db:health            # Database integrity monitor (configured database)
 npm run system-health        # System health check
 npm run orchestrate:full     # Full automation pipeline
 ```
@@ -375,7 +358,9 @@ npm run orchestrate:full     # Full automation pipeline
 
 ---
 
-## Current Priorities (2026-04-18)
+## Historical priorities recorded April 18, 2026
+
+The following list preserves the April session record. Confirm migration state in the target environment before planning work from this list.
 
 1. Generate questions for under-represented PANCE blueprint areas (CV, PULM)
 2. Finish/resume the parked QuizView refactor on `wip/quizview-refactor-parked` (currently 192 TS errors — state + button primitives need rewiring)
@@ -400,7 +385,7 @@ npm run orchestrate:full     # Full automation pipeline
 - ✅ The adaptive dashboard uses normalized signals, mode profiles, registry scoring, suppression, visual budget enforcement, semantic medical visuals, and a fixed shell with adaptive slots.
 - ✅ SRS review writes are owned by `drillReviewService`; legacy `/api/srs/*` routes remain compatibility adapters only.
 - ✅ Todoist OAuth/linking was removed; CSV export remains the supported Todoist-compatible path.
-- ✅ Production readiness status is tracked in `UPDATED_PRODUCTION_READINESS_SCORECARD.md`, `NEXT_IMPLEMENTATION_PLAN.md`, and the current integration reports.
+- ✅ The May scorecard and implementation plan record that integration session. The [December review](docs/audits/2026-12-11-state.md) covers the newer repository baseline.
 
 ---
 
@@ -420,26 +405,22 @@ npm run orchestrate:full     # Full automation pipeline
 | Prisma import in browser bundle | Vite plugin stubs it; never import directly in components |
 | OOM during typecheck | Always use `NODE_OPTIONS="--max-old-space-size=4096"` |
 | Missing `safePrismaDisconnect` | Every Edge function must call it in `finally` |
-| FSRS update for Cram/rapid_recall | Only `MAIN` and `DRILL` session types trigger FSRS |
+| FSRS update for Cram/rapid_recall | Use the review service’s eligibility and progress-context rules |
 | Self-rated difficulty buttons | PANaCEa uses **implicit-only** rating — no user-facing buttons |
-| Hard/Easy rating values | Deprecated. Binary Again(0)/Good(1) only |
+| Hard/Easy rating values | New discrete grades are Again (1) and Good (3) |
 | Test ordering assumptions | Never assert based on array insertion order |
 | Clock skew auth errors | Set `CLERK_AUTH_DEBUG=true` to diagnose "token-not-active-yet" |
 | Git lock errors with Desktop Commander | Delete `.git/index.lock` before retrying |
 
 ---
 
-## Agent Skills (44)
+## Agent skills
 
-PANaCEa has 44 OpenClaw agent skills in `.agents/skills/`. These auto-trigger based on description matching. See `docs/skills-usage.md` and `docs/skills-overview.md` for the full inventory and routing guide.
+The [repo-local skill directory](.agents/skills/) contains the available definitions. Use the [routing guide](docs/skills-usage.md) and the [overview](docs/skills-overview.md) to find the appropriate one.
 
 A separate `.claude/skills/` directory exists for Claude Code-specific skills (Claude Code auto-discovers its own skill-root). Agent-skills maintenance should target `.agents/skills/`, not `.claude/skills/`.
 
-See `.agents/skills/skill-routing-and-usage/references/routing-matrix.md` for the unified routing matrix, and `docs/skills-overview.md` for the current skill inventory organized by domain:
-- **Routing & Workflow (11):** `skill-routing-and-usage`, `panacea-navigator`, `repo-operating-system`, `debug-reproduce-isolate`, `setup-testing-safety-net`, `panacea-verify`, `panacea-regression-guard`, `panacea-repo-hygiene`, `think`, `panacea-syncytium-coordinator`, `wrap-up`
-- **PANaCEa Product (15):** `aidesigner-frontend`, `panacea-view-composition`, `panacea-dashboard-analytics`, `panacea-content-refinery`, `panacea-edge-endpoints`, `panacea-fsrs-guardrails`, `panacea-session-pipeline`, `panacea-offline-sync`, `panacea-osce-simulation`, `panacea-prisma-data-integrity`, `panacea-identity-migration`, `panacea-question-generation`, `panacea-study-plan`, `panacea-clinical-content-auditor`, `panacea-syncytium-coordinator`
-- **Memory & Retrieval (7):** `memory-discovery`, `rag-quality`, `hybrid-retrieval`, `graph-memory`, `tabular-memory`, `memory-safety`, `memory-regression-eval`
-- **Reusable Engineering (11):** `api-database-audit-and-fix`, `optimize-ci-cd`, `security-and-privacy-audit`, `panacea-auth-guard`, `panacea-deployment-guard`, `performance-audit-optimise`, `spaced-repetition-scheduler-improve`, `ai-agent-design-and-eval`, `product-improvement-planner`, `release-readiness`, `post-launch-monitoring-and-response`
+Use the [routing matrix](.agents/skills/skill-routing-and-usage/references/routing-matrix.md) for ambiguous work.
 
 ---
 

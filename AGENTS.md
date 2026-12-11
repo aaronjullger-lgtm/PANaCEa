@@ -1,17 +1,16 @@
 # AGENTS.md
 
-StudyPANaCEa (PANaCEa) — PANCE/PANRE prep. React + Vite + TypeScript, Clerk auth, Prisma/Postgres (Supabase), Cloudflare Pages Functions (`functions/api/`).
+StudyPANaCEa (PANaCEa) supports clinical reasoning and PANCE preparation for PA students. React + Vite + TypeScript, Clerk auth, Prisma/Postgres (Supabase), Cloudflare Pages Functions (`functions/api/`).
 
 Local clone: `GitHub/StudyPANaCEa`. Remote: `github.com/aaronjullger-lgtm/PANaCEa`. Package manager: **npm** + `package-lock.json`. **Node 22** (`.nvmrc`). Path alias: `@/*` → repo root.
 
-Longer context: `CLAUDE.md`. Session recovery / blockers: `APP_FUNCTIONALITY_PLAN.md`.
+Read the [product vision](docs/product/VISION.md) for learner requirements and the [repository state](docs/audits/2026-12-11-state.md) for dated implementation evidence. [CLAUDE.md](CLAUDE.md) provides additional contributor context.
 
 ## Commands
 
 ```bash
 npm ci
 npm run dev                 # Vite only
-npm run dev:all             # Vite + local Express (routes/ is dev-only)
 npm run dev:wrangler        # production-like Pages + Functions
 
 npm run typecheck           # production tsconfig
@@ -33,11 +32,11 @@ Do not invent scripts. Prefer `panacea-verify` skill when choosing validation.
 
 ## Architecture (easy to get wrong)
 
-- **Production API** = `functions/api/**` only. `routes/` is local Express and is **never** deployed.
-- Edge handlers: use `context.env.*`, not `process.env`. Auth via `authenticatedEndpoint` (`functions/api/_shared/auth.ts`).
+- The maintained API is the Pages Functions tree under `functions/api/`. Local Pages setup is documented in [local development](LOCAL_DEVELOPMENT.md).
+- Edge handlers: use `context.env.*`, not `process.env`. Auth via `authenticatedEndpoint` ([shared middleware](functions/api/_shared/middleware.ts)).
 - Prisma Edge singleton: `functions/api/_shared/prisma-edge.ts`. Always `await safePrismaDisconnect(prisma)` in `finally` for handler-created clients.
 - **No Prisma / `@prisma/client` in frontend** (Vite stubs it). Server-only.
-- Main study submit: `QuizView` → sync queue → `POST /api/questions/attempt`.
+- Main study submission goes through `QuizView`, `queueReview`, and `POST /api/drills/submit-reviews`. The attempt endpoint handles compatibility statistics.
 - Drill submit: drill UI → `useDrillFSRS` → `POST /api/drills/submit-review` → `lib/services/drillReviewService.ts`.
 - SRS review writes are owned by `drillReviewService`; legacy `/api/srs/*` are compatibility adapters.
 
@@ -45,7 +44,7 @@ Do not invent scripts. Prefer `panacea-verify` skill when choosing validation.
 
 - Fully **implicit** ratings from behavior — no student Hard/Easy self-rate UI.
 - Binary only: **Again / Good**. Do not reintroduce Hard/Easy.
-- Only real sessions update FSRS (`review_type: 'real'`; MAIN/DRILL). Cram / rapid_recall excluded.
+- The review service handles eligible main, drill, and targeted submissions. Cram and rapid recall do not advance a schedule. See [FSRS data handling](docs/FSRS_DATA_ISOLATION.md).
 - Key files: `lib/fsrs.ts`, `lib/implicit-metrics.ts`, `lib/services/drillReviewService.ts`, `lib/confidence/**`.
 - Confidence pipeline source of truth = `// Step` / `// Wave` comments in `drillReviewService.ts` (code wins over docs).
 
@@ -60,7 +59,7 @@ Do not invent scripts. Prefer `panacea-verify` skill when choosing validation.
 The `1password` MCP server wraps the `op` CLI (`scripts/mcp-1password.js` in the repo root). It uses your **desktop app auth** — no service account needed. Secrets are read from the **`Code` vault** on demand via `op://` references.
 
 - **Always use the 1Password MCP** for reading secrets — do not paste or hardcode credentials, and do not fall back to inventing values if a secret is missing; ask instead.
-- **Vault:** use the **`Code` vault** (id `2rtellcmb44g5uku2ozj3hlcei`) for this repo's secrets (DB URLs, Clerk/Gemini/Supabase keys, Cloudflare tokens, `OPENROUTER_API_KEY`, etc.).
+- **Vault:** use the **`Code` vault** for this repo's secrets (DB URLs, Clerk/Gemini/Supabase keys, Cloudflare tokens, `OPENROUTER_API_KEY`, etc.).
 - **Tools available:** `vault_list`, `item_lookup`, `item_list`, `item_get`, `read_secret` (for `op://` refs), `op_run` (run commands with resolved secrets).
 - **Prefer `op_run` over `read_secret`** — use `op://Code/Item Name/field` in env vars to pass secrets to commands without revealing them to the model.
 - **Desktop app auth:** the `op` CLI authenticates via your desktop app. If prompted, approve the connection in 1Password.
@@ -132,7 +131,7 @@ Completion summary:
 
 ## Recovery workflow
 
-This repository has a working recovery plan in `APP_FUNCTIONALITY_PLAN.md`.
+The [May recovery plan](APP_FUNCTIONALITY_PLAN.md) preserves earlier setup and verification history. Check the [current repository review](docs/audits/2026-12-11-state.md) before carrying an item forward.
 
 When continuing functional recovery work:
 

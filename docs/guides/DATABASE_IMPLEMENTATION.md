@@ -1,11 +1,13 @@
 # Database Implementation Summary
 
+> **Database implementation history.** For the current study selection and review flow, see the [architecture guide](../ARCHITECTURE_README.md) and [schema](../../prisma/schema.prisma).
+
 ## Overview
 
 PANaCEa now has a fully implemented database connection using Supabase (PostgreSQL) with comprehensive support for:
 
 1. **Smart Question Storage** - Questions are stored globally and shared across users
-2. **Per-User No-Repeat Logic** - Each user never sees the same question twice
+2. **Seen-question tracking** records which items a learner has encountered
 3. **Medical Image Storage** - Photos for drill modes stored in Supabase Storage
 4. **Clinical Information Storage** - Comprehensive medical content management
 
@@ -256,7 +258,7 @@ Month 12: 50,000 questions → 99.5% hit cache
 
 ## Setup Instructions
 
-See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for detailed setup instructions.
+See [SUPABASE_SETUP.md](../security/SUPABASE_SETUP.md) for detailed setup instructions.
 
 ### Quick Start
 
@@ -325,7 +327,7 @@ Returns:
 
 ## Troubleshooting
 
-See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md) for troubleshooting guide.
+See [SUPABASE_SETUP.md](../security/SUPABASE_SETUP.md) for troubleshooting guide.
 
 Common issues:
 
@@ -340,4 +342,4 @@ For issues:
 1. Check logs: `npm run dev:server` output
 2. Verify environment variables in `.env`
 3. Check Supabase dashboard for database status
-4. Review [SUPABASE_SETUP.md](./SUPABASE_SETUP.md)
+4. Review [SUPABASE_SETUP.md](../security/SUPABASE_SETUP.md)

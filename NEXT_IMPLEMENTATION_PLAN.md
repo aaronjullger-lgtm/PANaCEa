@@ -1,5 +1,7 @@
 # Next Implementation Plan
 
+> **May 2026 record.** The priorities and verification results below belong to that integration period. Use the [December repository review](docs/audits/2026-12-11-state.md) for the later revision and the [product vision](docs/product/VISION.md) for learner-facing priorities.
+
 > Last synchronized: 2026-05-23
 > Based on: NEXT_WORK_DISCOVERY.md, CONTINUATION_IMPLEMENTATION_LOG.md, CHANGE_INTEGRATION_LOG.md, PRODUCTION_ACCEPTANCE_REPORT.md, UPDATED_PRODUCTION_READINESS_SCORECARD.md
 

@@ -1,5 +1,7 @@
 # PANaCEa AI Integration Roadmap
 
+> **Simulation and integration design.** These notes describe proposed or earlier implementations. Consult the [product vision](product/VISION.md) for intended use and the [repository review](audits/2026-12-11-state.md) for the current learner surface.
+
 Consolidated specification for multimodal AI features.  
 **Tech Stack:** Cloudflare Workers, Prisma/Supabase, React, Google Vertex AI (Gemini), Adobe Firefly & PDF Services.
 
@@ -72,5 +74,5 @@ Consolidated specification for multimodal AI features.
 ## Quick Links
 
 - [Veo Clinical Motion Spec](./VEO_CLINICAL_MOTION_SPEC.md)
-- [Voice-to-Voice Architecture](./VOICE_TO_VOICE_ARCHITECTURE.md)
+- [Voice-to-Voice Architecture](archive/VOICE_TO_VOICE_ARCHITECTURE.md)
 - [Gemini Live & Smart Library](./GEMINI_LIVE_AND_SMART_LIBRARY.md)

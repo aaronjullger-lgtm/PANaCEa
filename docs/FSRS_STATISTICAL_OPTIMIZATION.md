@@ -1,5 +1,7 @@
 # 📊 FSRS Statistical Optimization - 10-Step Advanced Plan
 
+> **January 2026 proposal.** The [review data and scheduling guide](FSRS_DATA_ISOLATION.md) describes the current writer and optimizer populations.
+
 **Date:** January 13, 2026  
 **Status:** 📋 Planning Complete - Ready for Implementation  
 **Focus:** Data collection complexity, analysis sophistication, and FSRS personalization
@@ -449,9 +451,9 @@ interface ABTest {
 
 ## Related Documentation
 
-- [USER_DATA_IMPROVEMENT_PLAN.md](./USER_DATA_IMPROVEMENT_PLAN.md) - User data collection
-- [STATISTICS_IMPROVEMENT_PLAN.md](./STATISTICS_IMPROVEMENT_PLAN.md) - Platform statistics
-- [PHASE_2_COGNITIVE_ENGINE.md](./PHASE_2_COGNITIVE_ENGINE.md) - Cognitive engine design
+- [USER_DATA_IMPROVEMENT_PLAN.md](archive/USER_DATA_IMPROVEMENT_PLAN.md) - User data collection
+- [STATISTICS_IMPROVEMENT_PLAN.md](archive/STATISTICS_IMPROVEMENT_PLAN.md) - Platform statistics
+- [PHASE_2_COGNITIVE_ENGINE.md](archive/PHASE_2_COGNITIVE_ENGINE.md) - Cognitive engine design
 
 ---
 

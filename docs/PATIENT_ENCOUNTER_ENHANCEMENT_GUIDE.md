@@ -1,5 +1,7 @@
 # PatientEncounterMode Enhancement Guide
 
+> **Integration snapshot.** The percentage and work items below belong to the original implementation period. See the [repository review](audits/2026-12-11-state.md) for evidence about the learner-facing application.
+
 **Purpose:** Step-by-step guide to complete the integration of new architecture into PatientEncounterMode.tsx  
 **Status:** Partial - 70% complete
 

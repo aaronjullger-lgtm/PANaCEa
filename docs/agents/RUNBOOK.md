@@ -32,8 +32,7 @@ npm run smoke
 
 ## Environment
 
-Copy [`packages/agent-orchestrator/.env.agents.example`](../../packages/agent-orchestrator/.env.agents.example) to
-`packages/agent-orchestrator/.env` (gitignored), or rely on 1Password injection.
+Supply the settings used by the [package environment loader](../../packages/agent-orchestrator/src/config/env.ts) through the process environment or the ignored package-local `.env.agents` file.
 
 The orchestrator is alias-aware so it reads either name where the 1Password `PANaCEa` Environment uses a
 different key than the orchestrator's preferred name:
@@ -107,14 +106,7 @@ invokes through a rewrite so the browser never holds the orchestrator's Bearer t
 
 ## MCP configuration
 
-These were wired so agents-in-your-editor (Claude Code, Cursor, Codex, OpenCode) can also drive Linear + Qdrant
-+ Composio + n8n directly:
-
-- [`/Users/aaronullger/.config/opencode/opencode.json`](...) — `linear` + `qdrant` (enabled) + existing
-  `composio`/`n8n`/`langfuse`/`sentry`/`supabase`/`cloudflare`
-- [`/.mcp.json`](../../.mcp.json) — `linear`, `qdrant`, `composio`, `n8n` (in addition to existing `aidesigner`)
-- [`/mcp_config.json`](../../mcp_config.json) — `linear`, `composio`, `n8n`, `qdrant` alongside existing servers
-- [`/.codex/config.toml`](../../.codex/config.toml) — `linear`, `qdrant`, `composio`, `n8n`
+Project configuration is in [.mcp.json](../../.mcp.json) and [.codex/config.toml](../../.codex/config.toml). Editor-specific user configuration lives on the developer's machine.
 
 The Linear MCP server is [`@mseep/linear-mcp-server`](https://www.npmjs.com/package/@mseep/linear-mcp-server)
 (researched 2026-07; exposes `linear_create_issue`, `linear_search_issues`, `linear_add_comment`).

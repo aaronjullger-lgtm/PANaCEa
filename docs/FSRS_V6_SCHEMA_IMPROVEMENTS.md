@@ -1,5 +1,7 @@
 # FSRS v6 Schema Improvements - Implementation Summary
 
+> **Schema design history.** The [Prisma schema](../prisma/schema.prisma) and [review writer guide](FSRS_DATA_ISOLATION.md) describe current data names and behavior.
+
 ## Overview
 This document summarizes the critical schema improvements implemented to align PANaCEa with **FSRS v6** specifications and eliminate architectural drift.
 

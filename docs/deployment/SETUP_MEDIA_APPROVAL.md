@@ -1,5 +1,7 @@
 # Media Approval System Setup Guide
 
+> **Media subsystem setup history.** Use the [local runbook](../../LOCAL_DEVELOPMENT.md) for the supported Node version and the [Pages checklist](../../DEPLOYMENT_CHECKLIST.md) for a release.
+
 This guide walks through setting up the Media Approval System for PANaCEa.
 
 ## Prerequisites
@@ -356,9 +358,9 @@ await fetch('/api/media/approve', {
 
 For additional help:
 
-1. Review [MEDIA_APPROVAL_SYSTEM.md](./MEDIA_APPROVAL_SYSTEM.md)
-2. Check [DATABASE_IMPLEMENTATION.md](./DATABASE_IMPLEMENTATION.md)
-3. See [SUPABASE_SETUP.md](./SUPABASE_SETUP.md)
+1. Review [MEDIA_APPROVAL_SYSTEM.md](../guides/MEDIA_APPROVAL_SYSTEM.md)
+2. Check [DATABASE_IMPLEMENTATION.md](../guides/DATABASE_IMPLEMENTATION.md)
+3. See [SUPABASE_SETUP.md](../security/SUPABASE_SETUP.md)
 
 ## Maintenance
 
