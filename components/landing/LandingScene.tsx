@@ -132,9 +132,9 @@ export function SceneAction(props: SceneProps) {
   return (
     <div className="pc-review-copy">
       <p>
-        PANaCEa groups cases by the reasoning they test. When{' '}
-        <strong>{concept.name.toLowerCase().replace(/^av /, 'AV ')}</strong> is due, it can come
-        back in a different patient.
+        When it’s time to review{' '}
+        <strong>{concept.name.toLowerCase().replace(/^av /, 'AV ')}</strong>, a different patient
+        can test the same reasoning.
       </p>
       <div className="pc-actions">
         <button type="button" className="pc-primary" onClick={onSignUp}>
